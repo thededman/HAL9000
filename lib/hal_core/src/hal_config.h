@@ -40,7 +40,18 @@ struct Config {
   // "Hey HAL" (HAL Zero only; needs the brain): his microphone stays open, and what begins with
   // his name is a question for him. Off unless asked for: it listens all the time.
   bool wake = false;
+  // The door board (HAL Zero only; hal_door.h): where it is, the key the two share (64 hex
+  // characters, written by tools/door_setup.py and never logged), and what each of its two
+  // buttons' doors is called. A door with no name is never pressed.
+  std::string doorHost;
+  int doorPort = 9001;
+  int doorPressMs = 600;  // how long the board holds a button down (read by the board, 200 to 2000)
+  std::string doorKey;
+  std::string doorName[2];
 };
+
+// The door board is set up: somewhere to call, a key to prove it with, and a door with a name.
+bool doorReady(const Config& c);
 
 // The brain is switched on and has somewhere to call and a key to call with.
 inline bool brainReady(const Config& c) { return c.brain && !c.brainHost.empty() && !c.brainKey.empty(); }
