@@ -614,8 +614,14 @@ writes, and nothing looked up on the internet, can move a door.
 - thin wire, a soldering iron, and a case to keep it in
 
 **11.2 Wire it.** Each optocoupler is a switch the board closes across one button's two
-contacts, just as the button does, with no electrical connection between the board and the
-remote's circuit. On a PC817, pin 1 is the corner with the dot.
+contacts, just as the button does: no pin of the board ever drives the remote's circuit. On a
+PC817, pin 1 is the corner with the dot.
+
+![The door board's wiring: GPIO26 and GPIO27 each through 330 ohms to pin 1 of a PC817, pin 2 to GND, pins 4 and 3 across a button of the remote; 3V3 and GND to the battery contacts of a 3 V remote, with 10 microfarads across them](images/door-wiring.svg)
+
+Find the board's pins by their labels (26 may be printed as D26, IO26 or G26): where they sit
+differs from one board to the next. The GND wires can all go to the same GND pin. The same
+wiring as text:
 
 ```
 ESP32 GPIO26 ──[ 330 Ω ]── pin 1  PC817  pin 4 ── button 1, the contact at the higher voltage
