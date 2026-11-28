@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+
 ### Added
 - **Looking things up.** A local model knows nothing newer than its training, so "Who is the
   president?" could get an old answer or none. With `tools/brain.sh lookup on`, a question
