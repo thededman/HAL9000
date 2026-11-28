@@ -7,13 +7,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **Looking things up.** A local model knows nothing newer than its training, so "Who is the
-  president?" could get an old answer or none. With `tools/brain.sh lookup on`, a question
-  that asks for a fact about the world is looked up on Wikipedia first and the HAL answers
-  from what was found, still in his own manner. It works however you ask: typed, spoken, or
-  "Hey HAL". It is off unless you switch it on, because the subject of such a question then
-  leaves your network; talk with the HALs never does.
-- The HALs now know today's date.
 - **HAL opens the garage (optional).** Say "Hey HAL, open the pod bay doors" (or type it, or
   hold his talk key) and HAL Zero presses a button of your garage door remote. A plain ESP32
   board wired to a spare, already-programmed remote does the pressing, one button for each of
@@ -25,6 +18,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
   board doesn't answer, or he hears a door you haven't named, his screen says so. Step 11 of
   the setup guide has the parts, the wiring and the cautions to read first.
 - `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
+
+## [0.8.0] - 2026-11-28
+
+### Added
+- **Looking things up.** A local model knows nothing newer than its training, so "Who is the
+  president?" could get an old answer or none. With `tools/brain.sh lookup on`, a question
+  that asks for a fact about the world is looked up on Wikipedia first and the HAL answers
+  from what was found, still in his own manner. It works however you ask: typed, spoken, or
+  "Hey HAL". It is off unless you switch it on, because the subject of such a question then
+  leaves your network; talk with the HALs never does.
+- The HALs now know today's date.
 
 ## [0.7.0] - 2026-11-18
 

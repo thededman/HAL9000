@@ -112,7 +112,7 @@ the others: see [the simulator](docs/SETUP.md#8-the-simulator-and-screen-preview
 
 ## Where it stands
 
-The latest release is **v0.7.0**: all five HALs, the roll call and "Hey HAL".
+The latest release is **v0.8.0**: the HALs can look a fact up before they answer.
 [CHANGELOG.md](CHANGELOG.md) has every version, and each one has its own page under
 [Releases](https://github.com/thededman/HAL9000/releases).
 
