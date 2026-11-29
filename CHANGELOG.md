@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-29
+
 ### Added
 - **HAL Mac: a HAL on the computer itself.** Until now a question could only be spoken to
   HAL Zero on the Cardputer Zero. `tools/hal_mac.sh install` puts a sixth HAL in a window on
