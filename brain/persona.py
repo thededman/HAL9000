@@ -17,7 +17,7 @@ MAX_FACT_CHARS = 120
 MAX_RAW = 2000       # a model's raw answer is cut to this before any work is done on it
 FALLBACK = "I have nothing to say to that, Dave."
 
-SCREENS = {m.id: m.screens for m in cast.MEMBERS}
+SCREENS = {m.id: m.screens for m in cast.EVERYONE}
 _SCREEN_NOTES = {
     "vitals": "crew vitals", "readout": "systems readout", "trajectory": "trajectory plot",
     "analyser": "signal analyser", "globe": "the globe", "cards": "status cards", "wall": "monitor wall",
@@ -37,7 +37,7 @@ _LENGTH = f"Reply in 1 or 2 short sentences, at most {MAX_CHARS} characters."
 assert _LENGTH in RULES
 
 # Said instead, when a model recites the film anyway (see is_film_line).
-OWN_WORDS = {m.id: m.own_words for m in cast.MEMBERS}
+OWN_WORDS = {m.id: m.own_words for m in cast.EVERYONE}
 
 
 def _name(who: str) -> str:
@@ -335,7 +335,7 @@ _THINK = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
 _BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 _STAGE = re.compile(r"\*[^*]*\*|\([^)]*\)|\[[^\]]*\]")
 # A model sometimes puts the speaker's name in front, as in a script: "HAL Nano: ...".
-_LABEL = re.compile(r"^\s*HAL(?:\s*(?:" + "|".join(re.escape(m.name.removeprefix("HAL ")) for m in cast.MEMBERS)
+_LABEL = re.compile(r"^\s*HAL(?:\s*(?:" + "|".join(re.escape(m.name.removeprefix("HAL ")) for m in cast.EVERYONE)
                     + r"))?\s*:\s*", re.I)
 _SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
 _TYPOGRAPHIC = {"’": "'", "‘": "'", "“": "", "”": "", "—": ", ", "–": ", ",
@@ -396,9 +396,9 @@ _SENTENCE_START = re.compile(r"(?:^|(?<![.][A-Za-z])[.!?]\s+)[a-z]")
 _LONE_I = re.compile(r"(?<![A-Za-z0-9'.])i(?=$|[\s,;:!?]|'(?:m|ll|ve|d)\b|\.(?!e\.))")
 
 
-_FULL_NAME = re.compile(r"\bhal\s+(" + "|".join(re.escape(m.name.removeprefix("HAL ")) for m in cast.MEMBERS)
+_FULL_NAME = re.compile(r"\bhal\s+(" + "|".join(re.escape(m.name.removeprefix("HAL ")) for m in cast.EVERYONE)
                         + r")\b", re.I)
-_AS_WRITTEN = {m.name.removeprefix("HAL ").lower(): m.name for m in cast.MEMBERS}
+_AS_WRITTEN = {m.name.removeprefix("HAL ").lower(): m.name for m in cast.EVERYONE}
 
 
 def sentence_case(text: str) -> str:

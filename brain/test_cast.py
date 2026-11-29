@@ -124,7 +124,7 @@ class RegistryTest(unittest.TestCase):
         self.assertIn("chess", cast.member("desk").screens)
         for who in NEWCOMERS:
             self.assertEqual(cast.member(who).screens, ())
-        self.assertEqual(persona.SCREENS, {m.id: m.screens for m in cast.MEMBERS})
+        self.assertEqual(persona.SCREENS, {m.id: m.screens for m in cast.EVERYONE})
 
     def test_hal_card_has_a_small_memory_and_lines_for_when_it_overflows(self):
         card = cast.member("card")
@@ -159,7 +159,7 @@ class RegistryTest(unittest.TestCase):
                 cast.parse_cast(bad)
 
     def test_the_old_names_are_views_of_the_table(self):
-        self.assertEqual(persona.OWN_WORDS, {m.id: m.own_words for m in cast.MEMBERS})
+        self.assertEqual(persona.OWN_WORDS, {m.id: m.own_words for m in cast.EVERYONE})
         self.assertEqual((persona.other("zero"), persona.other("desk")), ("desk", "zero"))
         for who in NEWCOMERS:  # with nobody else named, a newcomer is talking to the one who conducts
             self.assertEqual(persona.other(who), "zero")

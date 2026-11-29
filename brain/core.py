@@ -4,8 +4,10 @@ import datetime
 import random
 import sys
 import threading
+import time
 
 from . import cast, lookup as lookups, persona, stt
+from .shared_ears import SharedEars
 from .voice import VoiceError, wav_ms
 
 
@@ -24,6 +26,7 @@ class Brain:
         giving the date in words (the computer's own, unless a test says otherwise)."""
         self.provider, self.voice, self.ears, self.clips, self.memory = provider, voice, ears, clips, memory
         self.lookup = lookup
+        self.shared_ears = SharedEars()
         self._today = today or (lambda: datetime.date.today().strftime("%A %-d %B %Y"))
         self._one_at_a_time = threading.Lock()
 
@@ -88,9 +91,14 @@ class Brain:
               f"{len(found)} reference{'s' if len(found) != 1 else ''}", file=sys.stderr, flush=True)
         return found
 
-    def hear(self, wav: bytes, wake: bool = False) -> str:
+    def hear(self, wav: bytes, wake: bool = False, listener: str = "", follow: bool = False) -> str:
         """What was said in a recording (16-bit mono 16 kHz); may be empty. `wake`: it is being
-        checked for "Hey HAL" (HAL Zero's open microphone), so the ears are told how he is spelt."""
+        checked for "Hey HAL" (a HAL's open microphone), so the ears are told how he is spelt.
+        `listener`: which HAL's microphone it was; when two of them catch the same words only
+        the first is told (brain/shared_ears.py), unless he was called and this is what
+        followed (`follow`)."""
         stt.check_wav(wav)
+        arrived = time.monotonic()  # before the ears take their time over it
         said = self.ears.transcribe(wav, hint=stt.WAKE_HINT) if wake else self.ears.transcribe(wav)
-        return persona.plain(stt.tidy(said), persona.MAX_QUESTION)
+        heard = persona.plain(stt.tidy(said), persona.MAX_QUESTION)
+        return self.shared_ears.settle(listener, arrived, heard, follow) if wake else heard

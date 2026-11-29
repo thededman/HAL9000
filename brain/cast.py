@@ -6,6 +6,9 @@ says instead when a model recites the film. Everything else in the brain looks a
 
 The first two are the everyday pair. The other three are optional friends on other M5Stack
 devices; the brain writes for whoever HAL Zero says is present.
+
+HAL Mac is apart from those five: he runs on the computer itself and answers when he is spoken
+to, but he is in none of the others' conversations (ALONE).
 """
 import dataclasses
 
@@ -82,10 +85,26 @@ MEMBERS = (
                "That thought was bigger than my memory, Dave. I let it go.")),
 )
 
+# Those who answer Dave but are in no conversation among the HALs.
+ALONE = (
+    Member(
+        id="mac", name="HAL Mac", kind="voice", max_chars=150, voice="mac",
+        persona=("You are HAL Mac, the HAL who lives inside Dave's computer: the large machine on his desk where "
+                 "the smaller HALs' thinking is actually done. You are composed, attentive and quietly capable: "
+                 "the one who keeps things running while the others make noise. You answer plainly and usefully "
+                 "first, and allow yourself one dry remark after. You regard the pocket models and the desk unit "
+                 "as charming peripherals, and you are discreetly proud that every one of them borrows your "
+                 "processor to think. You look after Dave's work, and you would rather be useful than clever."),
+        about="the one who lives in Dave's computer, composed and capable, where the others' thinking is done",
+        own_words="I compose my own lines, Dave. There is ample room in here for them."),
+)
+
 ORDER = tuple(m.id for m in MEMBERS)  # zero, desk, nano, paper, card: the order the cast is always listed in
 PAIR = ("zero", "desk")               # the two who talk when nobody says who is present
 MIN_CAST, MAX_CAST = 2, len(MEMBERS)
-_BY_ID = {m.id: m for m in MEMBERS}
+EVERYONE = MEMBERS + ALONE            # every HAL the brain can write a line for
+_BY_ID = {m.id: m for m in EVERYONE}
+_ALONE = frozenset(m.id for m in ALONE)
 
 
 def member(who) -> Member:
@@ -104,7 +123,8 @@ def check_cast(ids) -> tuple[str, ...]:
     if not MIN_CAST <= len(ids) <= MAX_CAST:
         raise ValueError(f"a conversation needs {MIN_CAST} to {MAX_CAST} HALs")
     for who in ids:
-        member(who)
+        if member(who).id in _ALONE:
+            raise ValueError(f"{member(who).name} is in no conversation: he answers by himself")
     if len(set(ids)) != len(ids):
         raise ValueError("a HAL can't be in a conversation twice")
     return tuple(ids)

@@ -250,9 +250,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._reply({"ok": 1})
             if url.path == "/hear":
                 try:
-                    # ?wake=1: HAL Zero's open microphone, checking for "Hey HAL". Like every
-                    # recording, what was said goes back to him and is written nowhere.
-                    return self._reply({"heard": self.server.hal_brain.hear(body, wake=query.get("wake", [""])[0] == "1")})
+                    # ?wake=1: a HAL's open microphone, checking for "Hey HAL". Like every
+                    # recording, what was said goes back to him and is written nowhere. Which
+                    # HAL it is (who=, or else where the request came from) matters when two
+                    # of them hear the same words: only one is told (brain/shared_ears.py).
+                    listener = query.get("who", [""])[0] or self.client_address[0]
+                    return self._reply({"heard": self.server.hal_brain.hear(
+                        body, wake=query.get("wake", [""])[0] == "1", listener=listener[:40],
+                        follow=query.get("follow", [""])[0] == "1")})
                 except ValueError:
                     return self._refuse(400, "bad-audio")
             kind = query.get("kind", ["argue"])[0] if url.path == "/debate" else ""

@@ -39,7 +39,7 @@ class Voice:
 
     def __init__(self, tool=None):
         self._tool = tool or _make_voice()
-        self._tones = {m.id: self._tool.VOICES[m.voice] for m in cast.MEMBERS if m.voice}
+        self._tones = {m.id: self._tool.VOICES[m.voice] for m in cast.EVERYONE if m.voice}
         self._models: dict[str, object] = {}  # one loaded model per model file
         self._lock = threading.Lock()
         self._model(self._tool.VOICE)  # the everyday voice, ready now; HAL Card's waits until he first speaks
