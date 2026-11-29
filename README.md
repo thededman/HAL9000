@@ -119,7 +119,7 @@ the others: see [the simulator](docs/SETUP.md#8-the-simulator-and-screen-preview
 
 ## Where it stands
 
-The latest release is **v0.8.0**: the HALs can look a fact up before they answer.
+The latest release is **v0.9.0**: HAL Mac, a HAL on the computer itself who answers "Hey HAL" at your desk.
 [CHANGELOG.md](CHANGELOG.md) has every version, and each one has its own page under
 [Releases](https://github.com/thededman/HAL9000/releases).
 

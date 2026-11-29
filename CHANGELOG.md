@@ -18,6 +18,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   board doesn't answer, or he hears a door you haven't named, his screen says so. Step 11 of
   the setup guide has the parts, the wiring and the cautions to read first.
 - `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
+
+## [0.9.0] - 2026-11-29
+
+### Added
 - **HAL Mac: a HAL on the computer itself.** Until now a question could only be spoken to
   HAL Zero on the Cardputer Zero. `tools/hal_mac.sh install` puts a sixth HAL in a window on
   the Mac that runs the brain: say "Hey HAL" and a question at your desk and he answers
