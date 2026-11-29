@@ -37,6 +37,12 @@ inline int castFromId(const std::string& id) {
   return -1;
 }
 
+// HAL Mac is apart from the five. He runs on the computer itself and answers when he is spoken
+// to, but he is in no conversation and nobody conducts him, so he has no number here. His id
+// is still one that an answer from the brain may carry.
+constexpr char kMacId[] = "mac";
+inline bool castSpeaker(const std::string& id) { return castFromId(id) >= 0 || id == kMacId; }
+
 // Who is present, as one bit per member.
 inline unsigned castBit(int who) { return castValid(who) ? 1u << who : 0u; }
 inline bool castHas(unsigned present, int who) { return (present & castBit(who)) != 0; }

@@ -2,15 +2,15 @@
 
 #include "hal_log.h"
 
-bool SdlIo::open(int w, int h, bool fullscreen, int scale) {
+bool SdlIo::open(int w, int h, bool fullscreen, int scale, const char* title, bool resizable) {
   w_ = w;
   h_ = h;
   if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
     halLog("SDL video: %s", SDL_GetError());
     return false;
   }
-  Uint32 flags = fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
-  window_ = SDL_CreateWindow("HAL Zero", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w * scale, h * scale, flags);
+  Uint32 flags = fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : resizable ? SDL_WINDOW_RESIZABLE : 0;
+  window_ = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w * scale, h * scale, flags);
   if (!window_) {
     halLog("SDL window: %s", SDL_GetError());
     return false;

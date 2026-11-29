@@ -22,7 +22,8 @@ from .voice import _make_voice
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="tools/brain.sh ask", description="Ask a HAL a question.")
-    ap.add_argument("who", choices=list(cast.ORDER), help="; ".join(f"{m.id}: {m.name}" for m in cast.MEMBERS))
+    ap.add_argument("who", choices=[m.id for m in cast.EVERYONE],
+                    help="; ".join(f"{m.id}: {m.name}" for m in cast.EVERYONE))
     ap.add_argument("question", nargs="+")
     ap.add_argument("--fact", action="append", default=[], metavar="NAME: VALUE",
                     help="something he knows right now (may be repeated)")

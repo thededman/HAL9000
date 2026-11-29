@@ -105,8 +105,12 @@ CARD = Treatment("card", model=ALAN, length_scale=1.15, pitch=0.96,
 CARD_AUDITION_LINE = "I was Dave's pocket computer before the upgrade could boot. I still work perfectly well."
 
 
+# HAL Mac: the everyday voice a shade lower and steadier than the desk HAL's, with a little
+# warmth under it (the pace is put back after the pitch shift, so he is no slower).
+MAC = Treatment("mac", length_scale=0.97, pitch=0.97, filters="highpass=f=70,bass=g=2:f=140")
+
 # The voice of each HAL who has one, by his id in the brain's cast (brain/cast.py).
-VOICES = {"desk": DESK, "zero": TREATMENTS[NEW_TREATMENT], "card": CARD}
+VOICES = {"desk": DESK, "zero": TREATMENTS[NEW_TREATMENT], "card": CARD, "mac": MAC}
 
 MAX_DIALOGUE_LINES = 99
 DIALOGUE_GAP_MS = 400  # the conductor's silence between lines, unless the script says PAUSE

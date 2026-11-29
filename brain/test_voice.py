@@ -14,7 +14,8 @@ class Tone:
 class FakeTool:
     """Stands in for tools/make_voice.py: "loads" a model by name and writes what it was asked to say."""
     VOICE = "hal"
-    VOICES = {"desk": Tone("desk", "hal"), "zero": Tone("A", "hal"), "card": Tone("card", "alan")}
+    VOICES = {"desk": Tone("desk", "hal"), "zero": Tone("A", "hal"), "card": Tone("card", "alan"),
+              "mac": Tone("mac", "hal")}
 
     def __init__(self, missing=()):
         self.loads: list[str] = []
@@ -82,7 +83,7 @@ class RealToolTest(unittest.TestCase):
         self.tool = voice._make_voice()
 
     def test_every_voiced_member_has_a_voice_in_the_tool(self):
-        voiced = {m.id: m.voice for m in cast.MEMBERS if m.kind == "voice"}
+        voiced = {m.id: m.voice for m in cast.EVERYONE if m.kind == "voice"}
         self.assertEqual(set(voiced.values()), set(self.tool.VOICES))
         for who, key in voiced.items():
             self.assertTrue(self.tool.VOICES[key].model, who)

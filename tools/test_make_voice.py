@@ -240,7 +240,8 @@ class CastVoiceTests(unittest.TestCase):
                                            "-fflags", "+bitexact"])
 
     def test_one_voice_per_voiced_hal(self):
-        self.assertEqual(mv.VOICES, {"desk": mv.DESK, "zero": mv.TREATMENTS[mv.NEW_TREATMENT], "card": mv.CARD})
+        self.assertEqual(mv.VOICES, {"desk": mv.DESK, "zero": mv.TREATMENTS[mv.NEW_TREATMENT], "card": mv.CARD,
+                                     "mac": mv.MAC})
 
     def test_hal_cards_rate_is_one_constant(self):
         saved = mv.CARD_RATE

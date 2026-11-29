@@ -1059,7 +1059,7 @@ struct App {
     wakeSentAt = now ? now : 1;
     // (How loud it was, and the room: what to look at when he doesn't hear, or hears too much.)
     halLog("wake: heard something (%u ms, as loud as %d in a room at %d)", unsigned(said.ms()), wakePeak, wakeEars.roomLevel());
-    brainClient.hear(std::move(wav), true);
+    brainClient.hear(std::move(wav), true, wakeAsQuestion);
   }
 
   // The brain says what that was. Only what begins with his name (or follows a call by name)

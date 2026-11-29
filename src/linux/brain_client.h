@@ -41,6 +41,9 @@ class BrainClient {
   void start(const std::string& host, int port, const std::string& key, const std::string& rememberFile = "");
   void stop();
   bool started() const { return running_.load(); }
+  // Which HAL this is ("zero" unless told): his own answers come with their audio, and the
+  // brain is told whose microphone a recording came from. Call before start().
+  void setSelf(const std::string& id) { self_ = id; }
 
   // Ask `who` (a cast id: "zero", "desk", "nano"...); `body` is facts, a blank line, the question
   // (hal::askBody). The answer arrives through poll(). HAL Zero's comes with its audio already
@@ -58,7 +61,8 @@ class BrainClient {
   void stopDebate(const std::string& id);         // tell the brain to stop writing; no event comes back
   // A 16 kHz mono recording: what was said? `wake`: it came from the open microphone and is
   // only being checked for "Hey HAL" (its answer, or failure, comes back marked the same).
-  void hear(std::vector<uint8_t> wav, bool wake = false);
+  // `follow`: he has just been called by name, and this is what was said next.
+  void hear(std::vector<uint8_t> wav, bool wake = false, bool follow = false);
   void cancel();                             // drop whatever is in flight or waiting
   bool busy() const { return pending_.load() > 0; }
   void poll(std::vector<BrainEvent>* out);   // never blocks
@@ -72,6 +76,7 @@ class BrainClient {
     std::string extra;          // Debate: more of the request's query ("&kind=chat&first=desk")
     int n = 0;  // DebateLine: which line; Debate: how many turns (0: the brain decides)
     bool wake = false;  // Hear: a check for "Hey HAL"
+    bool follow = false;  // ... of what followed a call by name
   };
   void push(Job job);
   void run();
@@ -86,7 +91,7 @@ class BrainClient {
   std::string http(int generation, const std::string& method, const std::string& path, const std::string& contentType,
                    const std::string& body, int timeoutMs, size_t maxBytes, hal::HttpResponse* out);
 
-  std::string host_, key_;
+  std::string host_, key_, self_ = "zero";
   int port_ = 0;
   std::thread worker_;
   std::atomic<bool> running_{false};

@@ -21,6 +21,28 @@ WakeHeard wakeMatch(const std::string& heard);
 // How loud a stretch of 16-bit samples is, 0..255: the mean size of a sample, so a quiet
 // microphone still tells a voice from a room. (Anything louder than 255 is just "loud".)
 uint8_t wakeLevel(const int16_t* samples, size_t n);
+// The same with the sound made `divide` times quieter first (1 changes nothing).
+uint8_t wakeLevel(const int16_t* samples, size_t n, int divide);
+
+// A computer's microphone is far louder than the Cardputer Zero's: a quiet room read 60 to 90
+// on a Mac where the Cardputer reads 2 to 7 (measured 2026-11-29). That leaves the listener
+// little room between the room and the top of its scale. WakeRange picks how many times
+// quieter to make the sound so that a quiet room reads low. Told how the room reads about
+// once a second, while nobody is speaking, it says when the divisor has changed.
+class WakeRange {
+ public:
+  static constexpr int kTooLoud = 16;    // the room reads this or more, three times running: make it half as loud
+  static constexpr int kTooQuiet = 2;    // ... this or less, ten times running: twice as loud again
+  static constexpr int kMaxDivide = 64;
+  int divide() const { return divide_; }
+  // At the start: `quietest` is the quietest moment of the microphone's first second, as it
+  // comes (the room, even if someone was speaking). Picks the divisor in one go and returns it.
+  int begin(int quietest);
+  bool settle(int roomLevel);  // true: divide() has just changed (WakeListener::rescale follows)
+
+ private:
+  int divide_ = 1, loud_ = 0, quiet_ = 0;
+};
 
 // Fed the loudness of each 20 ms of sound, says when someone began to speak and when they
 // had finished. It gets used to steady noise (a fan), ignores clicks and coughs, and gives
@@ -41,6 +63,12 @@ class WakeListener {
   };
   Event feed(uint8_t level);  // the next kFrameMs of sound
   void reset();               // stop listening to whatever is being said (a HAL began to speak)
+  // The sound is about to arrive `factor` times as loud (0.5: half as loud): what he knows of
+  // the room is scaled to match, and whatever was being said is let go.
+  void rescale(float factor);
+  // Told how the room reads before he has heard any of it (measured at the start), so that he
+  // need not mistake a loud microphone's room for nine seconds of speech while he finds out.
+  void assume(int roomLevel);
   bool speaking() const { return state_ == State::Speaking; }
   uint32_t heardMs() const { return heardFrames_ * kFrameMs; }  // after Ended: from the first loud moment to now
   int roomLevel() const { return static_cast<int>(floor_ + 0.5f); }  // how loud the room is with nobody speaking

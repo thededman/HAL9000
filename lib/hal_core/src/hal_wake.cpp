@@ -53,7 +53,8 @@ WakeHeard wakeMatch(const std::string& heard) {
   if (!oneOf(words[1].lower, {"hal", "hall", "hale", "haul", "howl", "al"})) return out;
   out.forHim = true;
   size_t next = 2;
-  if (words.size() > next && words[next].lower == "zero") ++next;  // "Hey HAL Zero": his full name
+  // "Hey HAL Zero", "Hey HAL Mac": a full name (and "Mack", as a recogniser may write it).
+  if (words.size() > next && oneOf(words[next].lower, {"zero", "mac", "mack"})) ++next;
   if (words.size() <= next) return out;                            // only his name: a call, the question follows
   for (size_t i = words[next].start; i < heard.size() && out.question.size() < 120; ++i) {
     const unsigned char c = static_cast<unsigned char>(heard[i]);
@@ -75,6 +76,48 @@ uint8_t wakeLevel(const int16_t* samples, size_t n) {
   // reads under 16 and a voice across the desk not much more), so nothing is divided away.
   const uint64_t level = sum / n;
   return static_cast<uint8_t>(level > 255 ? 255 : level);
+}
+
+uint8_t wakeLevel(const int16_t* samples, size_t n, int divide) {
+  if (!samples || n == 0) return 0;
+  if (divide < 1) divide = 1;
+  uint64_t sum = 0;
+  for (size_t i = 0; i < n; ++i) sum += static_cast<uint64_t>(std::abs(static_cast<int>(samples[i])));
+  const uint64_t level = sum / n / static_cast<uint64_t>(divide);
+  return static_cast<uint8_t>(level > 255 ? 255 : level);
+}
+
+int WakeRange::begin(int quietest) {
+  divide_ = 1;
+  loud_ = quiet_ = 0;
+  while (quietest / divide_ >= kTooLoud && divide_ < kMaxDivide) divide_ *= 2;
+  return divide_;
+}
+
+void WakeListener::assume(int roomLevel) {
+  floor_ = roomLevel < 0 ? 0.0f : static_cast<float>(roomLevel);
+  reset();
+}
+
+bool WakeRange::settle(int roomLevel) {
+  loud_ = roomLevel >= kTooLoud ? loud_ + 1 : 0;
+  quiet_ = roomLevel <= kTooQuiet ? quiet_ + 1 : 0;
+  if (loud_ >= 3 && divide_ < kMaxDivide) {
+    divide_ *= 2;
+    loud_ = quiet_ = 0;
+    return true;
+  }
+  if (quiet_ >= 10 && divide_ > 1) {
+    divide_ /= 2;
+    loud_ = quiet_ = 0;
+    return true;
+  }
+  return false;
+}
+
+void WakeListener::rescale(float factor) {
+  if (factor > 0.0f) floor_ *= factor;
+  reset();
 }
 
 uint8_t WakeListener::threshold() const {
