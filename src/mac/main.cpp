@@ -276,6 +276,10 @@ int main(int argc, char** argv) {
   std::string typing;
   bool typingNow = false;
   int micLevel = 0, peak = 0;
+  size_t zeroRun = 0;  // samples in a row that were exactly nothing
+  bool wasSilent = false;
+  uint32_t retriedAt = 0;
+  int retries = 0;
   uint32_t spokeAt = 0, notedAt = 0;
   int loudest = 0, loudMoments = 0;
   bool asked = args.ask.empty(), answered = false;
@@ -310,6 +314,7 @@ int main(int argc, char** argv) {
     for (SDL_Keycode key : keys.pressed) {
       if (key == SDLK_TAB) {
         solo.setMuted(!solo.muted(), now);
+        zeroRun = 0;
         if (solo.muted()) shutMic();
         else openMic();
         halLog("microphone: %s", solo.muted() ? "switched off" : "switched on");
@@ -343,7 +348,25 @@ int main(int argc, char** argv) {
       const size_t due = size_t(now - fileAt) * 16;  // the samples that would have arrived by now
       for (; filePos < due; ++filePos) sound.push_back(filePos < fileSound.size() ? fileSound[filePos] : 0);
     } else if (micOpen && !solo.muted()) {
+      const size_t before = sound.size();
       mic.pump(&sound);
+      for (size_t i = before; i < sound.size(); ++i) zeroRun = sound[i] == 0 ? zeroRun + 1 : 0;
+    }
+    // Three seconds without even the sound of a room: macOS is handing him silence, which is
+    // what an app gets that hasn't been told it may listen. He says so, and tries the
+    // microphone afresh every few seconds, so that he hears as soon as he is allowed to.
+    const bool silent = listens && !solo.muted() && zeroRun >= size_t(3 * hal::Recording::kRate);
+    if (silent != wasSilent) halLog(silent ? "the microphone gives only silence (has macOS been told he may use it?)" : "the microphone is heard again");
+    wasSilent = silent;
+    solo.setSilent(silent);
+    if (!silent) retries = 0;
+    // (Every three seconds for the first minute, while Dave is likely answering macOS; then
+    // four times a minute, so a HAL left unanswered doesn't fill his log.)
+    if (silent && now - retriedAt >= (retries < 20 ? 3000u : 15000u)) {
+      retriedAt = now;
+      ++retries;
+      shutMic();
+      openMic();
     }
     const size_t frameSamples = hal::Recording::kRate * hal::WakeListener::kFrameMs / 1000;
     if (solo.deaf(now)) {  // nothing he hears now is kept or looked at

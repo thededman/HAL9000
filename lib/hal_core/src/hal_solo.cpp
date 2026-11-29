@@ -163,6 +163,7 @@ std::string Solo::status(uint32_t now) const {
   if (!trouble_.empty()) return trouble_;
   if (!mic_) return "NO MICROPHONE";
   if (muted_) return "MICROPHONE OFF";
+  if (silent_) return "I HEAR ONLY SILENCE: MAY I USE THE MICROPHONE?";
   if (state_ == State::Called) return "YES, DAVE?";
   return "LISTENING FOR \"HEY HAL\"";
 }

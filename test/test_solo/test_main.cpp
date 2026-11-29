@@ -195,6 +195,15 @@ void test_without_a_brain_or_a_microphone_he_says_so() {
   TEST_ASSERT_TRUE(hal.deaf(0));
   TEST_ASSERT_FALSE(hal.onSaid(1000).check);
   TEST_ASSERT_EQUAL_STRING("what time is it", hal.onTyped("what time is it", 1000).ask.c_str());  // typing still works
+  // Open, but not a sound from it: macOS has not been told he may listen.
+  Solo unheard;
+  unheard.setSilent(true);
+  TEST_ASSERT_EQUAL_STRING("I HEAR ONLY SILENCE: MAY I USE THE MICROPHONE?", unheard.status(0).c_str());
+  unheard.setMuted(true, 0);
+  TEST_ASSERT_EQUAL_STRING("MICROPHONE OFF", unheard.status(0).c_str());  // switched off says so first
+  unheard.setMuted(false, 0);
+  unheard.setSilent(false);
+  TEST_ASSERT_EQUAL_STRING("LISTENING FOR \"HEY HAL\"", unheard.status(0).c_str());
   Solo other;
   other.setBrain(false);
   TEST_ASSERT_EQUAL_STRING("NO BRAIN IN MY SETTINGS", other.status(0).c_str());

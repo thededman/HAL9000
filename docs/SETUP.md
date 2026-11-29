@@ -605,8 +605,8 @@ shown. Run it again after `git pull`, and after pairing the brain afresh.
 tools/hal_mac.sh open
 ```
 
-The first time, macOS asks whether HAL Mac may use the microphone. That is his ears: without
-it his window says `NO MICROPHONE` and you can only type to him. macOS may ask again after
+The first time, macOS asks whether HAL Mac may use the microphone. That is his ears: until
+he is allowed, his window says `I HEAR ONLY SILENCE` and you can only type to him. macOS may ask again after
 an update, because a rebuilt app counts as a new one; System Settings > Privacy & Security >
 Microphone lists him.
 
@@ -655,7 +655,8 @@ too. A line `volume=120` in his `config.txt` makes him quieter (0 to 255; the us
 | `THE BRAIN ISN'T RUNNING, DAVE` | `tools/brain.sh start` |
 | `THE BRAIN DOESN'T KNOW MY KEY` | The brain was paired again since he was installed: `tools/hal_mac.sh install` |
 | `THE BRAIN IS TAKING TOO LONG, DAVE` | The model is still loading, or busy with another HAL: ask again |
-| `NO MICROPHONE` | macOS hasn't been told he may listen (System Settings > Privacy & Security > Microphone), or the computer has none |
+| `I HEAR ONLY SILENCE: MAY I USE THE MICROPHONE?` | macOS hasn't been told he may listen: answer its question, or switch him on in System Settings > Privacy & Security > Microphone. He hears within a few seconds of being allowed. (An input volume of zero looks the same) |
+| `NO MICROPHONE` | The computer has none that he can open |
 
 ## Updating
 

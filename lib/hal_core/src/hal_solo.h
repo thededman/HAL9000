@@ -41,6 +41,9 @@ class Solo {
 
   void setBrain(bool setUp) { brain_ = setUp; }   // false: no brain in his settings, so nothing can be asked
   void setMicrophone(bool found) { mic_ = found; }  // false: there is none, or macOS won't let him use it
+  // true: the microphone is open but gives nothing at all, not even the sound of a room. That is
+  // what macOS hands an app it has not been told may listen.
+  void setSilent(bool silent) { silent_ = silent; }
   void setMuted(bool muted, uint32_t now);         // Dave has switched his microphone off (or on again)
   bool muted() const { return muted_; }
 
@@ -67,7 +70,7 @@ class Solo {
   void rest(uint32_t now);
 
   State state_ = State::Listening;
-  bool brain_ = true, mic_ = true, muted_ = false;
+  bool brain_ = true, mic_ = true, muted_ = false, silent_ = false;
   bool checking_ = false, checkFollows_ = false;
   uint32_t checkedAt_ = 0;     // when the last recording was sent (0: never)
   uint32_t calledUntil_ = 0;
