@@ -386,10 +386,12 @@ int main(int argc, char** argv) {
         if (measuring) {  // the quietest of the first fifty moments is the room, even if someone is speaking
           const int raw = hal::wakeLevel(&sound[fed], frameSamples);
           fed += frameSamples;
+          // (A microphone's first moments are often nothing at all, before any sound arrives:
+          // seen on the Mac, 2026-11-29. They say nothing about the room, so they don't count.)
+          if (raw == 0) continue;
           if (raw < quietest) quietest = raw;
           if (++measured < 50) continue;
           measuring = false;
-          if (quietest == 0) continue;  // silence (not allowed to listen yet?): nothing learnt
           ears.assume(quietest / range.begin(quietest));
           halLog("microphone: a quiet moment reads %d, so he hears it %d time%s quieter", quietest, range.divide(),
                  range.divide() == 1 ? "" : "s");
