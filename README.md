@@ -66,6 +66,13 @@ are switched on.
       The first pocket model, until HAL Zero arrived. Gruff, stubborn and still not over
       it. He speaks with the project's first voice.</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/hal-mac.png" alt="HAL Mac's window" width="180"></td>
+    <td><b>HAL Mac</b>, the one in the computer<br><sub>macOS: no device needed</sub><br><br>
+      Composed and quietly capable: the HAL who lives where the others' thinking is done.
+      Say "Hey HAL" at your desk and he answers aloud. He keeps to himself, and is in none
+      of the others' conversations.</td>
+  </tr>
 </table>
 
 <p align="center">
@@ -270,6 +277,7 @@ Set-up is step 9 of [docs/SETUP.md](docs/SETUP.md#9-the-ai-brain-optional).
 | `tools/fake_old_hal.py` | A stand-in desk HAL (or friend) for testing HAL Zero without the devices |
 | `src/friend/`, `tools/friend_wifi.py` | Optional friends on other M5Stack devices (HAL Nano, HAL Card, HAL Paper), and the tool that gives one your Wi-Fi |
 | `brain/`, `tools/brain.sh` | The AI brain: a small server on your computer that answers as either HAL |
+| `src/mac/`, `tools/hal_mac.sh` | HAL Mac: a HAL in a window on the computer itself, and the tool that installs his app |
 | `sd-template/hal/config.txt` | Settings file template for the SD card |
 | `docs/SETUP.md` | Setting everything up from scratch |
 | `docs/superpowers/` | Design specs and implementation plans |

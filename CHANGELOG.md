@@ -6,6 +6,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **HAL Mac: a HAL on the computer itself.** Until now a question could only be spoken to
+  HAL Zero on the Cardputer Zero. `tools/hal_mac.sh install` puts a sixth HAL in a window on
+  the Mac that runs the brain: say "Hey HAL" and a question at your desk and he answers
+  aloud from the same local model, with a character, voice and memory of his own. You can
+  type to him as well, Tab shuts his microphone, and nothing he hears leaves the computer.
+  He needs no device at all. See step 12 of the setup guide.
+- **Two HALs in one room answer once.** With both HAL Zero and HAL Mac listening for
+  "Hey HAL", both hear you: the brain now tells only the first of them what was said, so
+  you get one answer and not two at once.
+
 ## [0.8.0] - 2026-11-28
 
 ### Added

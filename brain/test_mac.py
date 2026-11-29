@@ -1,8 +1,14 @@
 """HAL Mac: the HAL on the computer itself. He answers Dave alone, and is in no conversation
 among the others; and when two HALs hear the same words, only one of them is told."""
+import contextlib
+import io
+import pathlib
+import stat
+import tempfile
 import unittest
+from unittest import mock
 
-from . import cast, persona, voice
+from . import cast, mac_settings, persona, voice
 from .clips import ClipStore
 from .core import Brain
 from .fakes import FakeEars, FakeProvider, FakeVoice, make_wav
@@ -149,6 +155,37 @@ class HearServerTest(ServerCase):
         self.assertEqual(self.heard("/hear?wake=1"), "Hey HAL.")
         self.assertEqual(self.heard("/hear?wake=1"), "Hey HAL.")  # the same address: the same HAL
         self.assertEqual(self.heard("/hear?wake=1&who=mac"), "")
+
+
+KEY_A = "0123456789abcdef0123456789abcdef"
+
+
+class MacSettingsTest(unittest.TestCase):
+    def test_the_brain_s_three_lines_and_nothing_else_changes(self):
+        old = "# his settings\nvolume=140\nbrain_port=9100\nbrain_key=" + "f" * 32 + "\nbrain_host=example.local\n\n"
+        self.assertEqual(mac_settings.settings_text(old, 9101, KEY_A),
+                         "# his settings\nvolume=140\nbrain_host=127.0.0.1\nbrain_port=9101\nbrain_key=" + KEY_A + "\n")
+        self.assertEqual(mac_settings.settings_text("", 9100, ""), "brain_host=127.0.0.1\nbrain_port=9100\n")
+
+    def test_written_private_from_the_brain_s_own_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "HAL Mac" / "config.txt"
+            self.assertEqual(mac_settings.write(path, {"HAL_BRAIN_KEY": KEY_A, "HAL_BRAIN_PORT": "9105"}), (9105, True))
+            self.assertEqual(path.read_text(), "brain_host=127.0.0.1\nbrain_port=9105\nbrain_key=" + KEY_A + "\n")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            # A brain that isn't paired has no key to give; a key that isn't one is not passed on.
+            self.assertEqual(mac_settings.write(path, {"HAL_BRAIN_KEY": "not a key"}), (9100, False))
+            self.assertEqual(path.read_text(), "brain_host=127.0.0.1\nbrain_port=9100\n")
+            self.assertEqual([p.name for p in path.parent.iterdir()], ["config.txt"])  # nothing left beside it
+
+    def test_the_key_is_never_shown(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(mac_settings.config, "read_env",
+                                                                    return_value={"HAL_BRAIN_KEY": KEY_A}):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(mac_settings.main(["mac_settings", str(pathlib.Path(tmp) / "config.txt")]), 0)
+            self.assertNotIn(KEY_A, out.getvalue())
+            self.assertIn("they share its key", out.getvalue())
 
 
 if __name__ == "__main__":

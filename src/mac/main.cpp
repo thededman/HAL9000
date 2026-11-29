@@ -20,6 +20,7 @@
 #include "../linux/mic.h"
 #include "../linux/sdl_audio.h"
 #include "../linux/sdl_io.h"
+#include "friend_screens.h"
 #include "hal_config.h"
 #include "hal_http.h"
 #include "hal_log.h"
@@ -128,8 +129,18 @@ int shots(const std::string& dir) {
   return bad ? 1 : 0;
 }
 
+// His eye by itself, as a square picture: the app's icon is made from it (tools/hal_mac.sh).
+int icon(const std::string& path) {
+  M5Canvas tile;
+  tile.setColorDepth(16);
+  if (!tile.createSprite(1024, 1024)) return 1;
+  tile.fillScreen(lgfx::color565(5, 5, 9));
+  friendui::lens(tile, 512, 512, 400, 0.45f);
+  return savePng(tile, path) ? 0 : 1;
+}
+
 struct Args {
-  std::string root, brainHost, ask, wakeFile, shotsDir, logFile;
+  std::string root, brainHost, ask, wakeFile, shotsDir, logFile, iconFile;
   int brainPort = 0, scale = 1, seconds = 0;
   bool fullscreen = false, muted = false, help = false, bad = false;
 };
@@ -154,6 +165,7 @@ Args parse(int argc, char** argv) {
     else if (arg == "--seconds") a.seconds = std::atoi(value().c_str());
     else if (arg == "--shots") a.shotsDir = value();
     else if (arg == "--log") a.logFile = value();
+    else if (arg == "--icon") a.iconFile = value();
     else if (arg == "--help" || arg == "-h") a.help = true;
     else if (arg.rfind("-psn_", 0) == 0) continue;  // (an old Finder's way of saying hello)
     else a.bad = true;
@@ -172,6 +184,7 @@ void usage() {
             "  --mute            start with his microphone shut (Tab opens it)\n"
             "  --log FILE        write his log there instead of the terminal\n"
             "  --shots DIR       write pictures of his window's states into DIR, and stop\n"
+            "  --icon FILE       write his eye as a square picture (the app's icon is made from it), and stop\n"
             "For trying him without speaking:\n"
             "  --ask \"QUESTION\"  ask it at once (microphone shut), print the answer, stop when he has said it\n"
             "  --wake-file WAV   hear this recording (16 kHz mono 16-bit) in place of the microphone\n"
@@ -189,6 +202,7 @@ int main(int argc, char** argv) {
     return args.bad ? 2 : 0;
   }
   if (!args.shotsDir.empty()) return shots(args.shotsDir);
+  if (!args.iconFile.empty()) return icon(args.iconFile);
 
   const std::string root = args.root.empty() ? defaultRoot() : args.root;
   // Opened like any other app there is no terminal to write to: his log goes beside his settings.

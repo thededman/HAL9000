@@ -26,7 +26,7 @@ noted in each step, but nobody has run it on a Linux PC yet, so please report wh
 | ffmpeg | levels and shapes HAL's voice | `brew install ffmpeg` | `sudo apt install ffmpeg` |
 | Docker | builds HAL Zero (only if you have a Cardputer Zero) | Docker Desktop | Docker Engine |
 | rsync and ssh | copy HAL Zero's files to the Cardputer | built in | `sudo apt install rsync openssh-client` |
-| SDL2 | the simulator window (optional) | `brew install sdl2` | `sudo apt install libsdl2-dev` |
+| SDL2 | the simulator window and HAL Mac (both optional) | `brew install sdl2` | `sudo apt install libsdl2-dev` |
 | Ollama and a chat model | the AI brain (optional, step 9) | the Ollama app from ollama.com | the install script on ollama.com |
 | whisper.cpp (`whisper-cli`) | the AI brain hears you speak (optional, step 9) | `brew install whisper-cpp` | build it from github.com/ggml-org/whisper.cpp |
 
@@ -574,6 +574,89 @@ tools/.venv/bin/python tools/fake_old_hal.py --as card --port 9014 &
 `--ask-who nano "Where are we?"` start the other kinds of talk. A friend's own screen can be
 previewed too: `.pio/build/sim/program --shots /tmp/shots --layout nano` (or `card`, or `paper`).
 
+## 12. HAL Mac: a HAL on the computer itself (optional)
+
+The computer that runs the brain can have a HAL of its own. HAL Mac lives in a window: say
+"Hey HAL" and a question at your desk and he answers aloud, from the same local model as the
+others. He needs the brain (step 9) and nothing else: no device, no card, no Wi-Fi settings.
+He is a HAL in his own right, with his own character, voice and memory of what you asked
+him, and he is in none of the other HALs' conversations.
+
+<p align="center"><img src="images/hal-mac.png" alt="HAL Mac's window: his eye, Dave's question and his answer" width="560"></p>
+
+This step is written for macOS. (On Linux the same program runs from a terminal:
+`pio run -e mac`, then `.pio/build/mac/program --root ~/.config/hal-mac`, with a
+`config.txt` in that folder holding `brain_host`, `brain_port` and `brain_key`.)
+
+**12.1 Install him.** With the brain set up and running:
+
+```bash
+tools/hal_mac.sh install
+```
+
+It builds his program (it needs SDL2, as the simulator does: step 1), puts **HAL Mac** in the
+Applications folder inside your home folder, and writes his settings, the brain's port and
+the key they share, to `~/Library/Application Support/HAL Mac/config.txt`. The key is never
+shown. Run it again after `git pull`, and after pairing the brain afresh.
+
+**12.2 Open him.** Double-click HAL Mac in that folder, or:
+
+```bash
+tools/hal_mac.sh open
+```
+
+The first time, macOS asks whether HAL Mac may use the microphone. That is his ears: without
+it his window says `NO MICROPHONE` and you can only type to him. macOS may ask again after
+an update, because a rebuilt app counts as a new one; System Settings > Privacy & Security >
+Microphone lists him.
+
+**12.3 Talk to him.** "Hey HAL, what time is it?" He shows what he heard, thinks, and says
+the answer. "Hey HAL" by itself gets `YES, DAVE?`, and the next thing you say is the
+question.
+
+| Key | What it does |
+|---|---|
+| Space | Stops him talking, or calls off a question he is still thinking about |
+| Tab | Shuts his microphone (`MICROPHONE OFF`), or opens it again |
+| any words, then Enter | A typed question (Esc clears it) |
+| closing the window | He stops, and his microphone closes with him |
+
+What step 9 says of "Hey HAL" on HAL Zero is true of him too:
+
+- **His microphone is open whenever his window is**, unless you shut it with Tab. Whatever
+  is said near the computer goes to the speech recogniser on that same computer to be
+  checked for his name. Nothing he hears leaves the machine, and what was not said to him
+  is written nowhere. His log (`tools/hal_mac.sh log`) says that something was heard and
+  how loud it was, never the words.
+- **Anyone in earshot can ask**, and so can a video playing on the computer. He does not
+  hear himself: he is deaf while he speaks.
+- **With lookups switched on** (step 9), the subject of a question that asks for a fact goes
+  to Wikipedia, as it does for any HAL.
+- **Two HALs in one room answer once.** If HAL Zero is listening for "Hey HAL" as well, both
+  hear you. The brain tells only the first of them what was said, and the other hears
+  nothing for a few seconds, so one HAL answers: for someone sitting at the computer that is
+  nearly always HAL Mac. (HAL Zero needs this version of his program, step 6, for the
+  question after a bare "Hey HAL" to reach the right one every time.)
+
+**12.4 Keeping him around, and taking him away**
+
+```bash
+tools/hal_mac.sh autostart on     # open him whenever you log in ("autostart off" undoes it)
+tools/hal_mac.sh status           # is he installed, set up and running, and is the brain answering?
+tools/hal_mac.sh stop             # close him
+tools/hal_mac.sh remove           # take the app away (his settings stay)
+```
+
+He is no use without the brain: `tools/brain.sh autostart on` (step 9) starts that at login
+too. A line `volume=120` in his `config.txt` makes him quieter (0 to 255; the usual is 180).
+
+| His window says | What to do |
+|---|---|
+| `THE BRAIN ISN'T RUNNING, DAVE` | `tools/brain.sh start` |
+| `THE BRAIN DOESN'T KNOW MY KEY` | The brain was paired again since he was installed: `tools/hal_mac.sh install` |
+| `THE BRAIN IS TAKING TOO LONG, DAVE` | The model is still loading, or busy with another HAL: ask again |
+| `NO MICROPHONE` | macOS hasn't been told he may listen (System Settings > Privacy & Security > Microphone), or the computer has none |
+
 ## Updating
 
 ```bash
@@ -581,7 +664,8 @@ git pull
 ```
 
 Then repeat only what changed: render the voice again if `content/` changed (steps 3, 4 and
-6.3), flash the desk HAL (step 5), and build and deploy HAL Zero (steps 6.2 and 6.4).
+6.3), flash the desk HAL (step 5), build and deploy HAL Zero (steps 6.2 and 6.4), and install
+HAL Mac again (step 12.1).
 `CHANGELOG.md` says what each version changed.
 
 ## If something goes wrong
