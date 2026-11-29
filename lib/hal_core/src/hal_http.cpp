@@ -202,7 +202,7 @@ BrainReply parseBrainReply(const HttpResponse& r) {
   }
   if (has("who")) {
     reply.who = f["who"];
-    good = good && castFromId(reply.who) >= 0 && has("text");
+    good = good && castSpeaker(reply.who) && has("text");
   }
   if (has("debate")) {
     reply.debate = f["debate"];

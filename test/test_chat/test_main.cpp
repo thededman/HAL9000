@@ -244,6 +244,18 @@ void test_reply_wait_and_end() {
   TEST_ASSERT_TRUE(e.ok && e.end && !e.wait);
 }
 
+void test_an_answer_from_hal_mac() {
+  // He is in no conversation and has no number in the cast, but his answers are his.
+  const BrainReply r = reply(200, std::string("who=mac\ntext=All is in order, Dave.\nclip=") + kClip + "\nms=1800\n");
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("mac", r.who.c_str());
+  TEST_ASSERT_EQUAL_STRING("All is in order, Dave.", r.text.c_str());
+  TEST_ASSERT_EQUAL_STRING(kClip, r.clip.c_str());
+  TEST_ASSERT_EQUAL(-1, hal::castFromId("mac"));
+  TEST_ASSERT_TRUE(hal::castSpeaker("mac") && hal::castSpeaker("zero") && !hal::castSpeaker("hal") && !hal::castSpeaker(""));
+  TEST_ASSERT_FALSE(reply(200, "who=mack\ntext=Hello.\n").ok);
+}
+
 void test_reply_errors() {
   BrainReply k = reply(401, "error=bad-key\n");
   TEST_ASSERT_FALSE(k.ok);
@@ -495,6 +507,7 @@ int main() {
   RUN_TEST(test_reply_ok);
   RUN_TEST(test_reply_heard_is_made_safe);
   RUN_TEST(test_reply_wait_and_end);
+  RUN_TEST(test_an_answer_from_hal_mac);
   RUN_TEST(test_reply_errors);
   RUN_TEST(test_reply_rejects);
   RUN_TEST(test_ask_body);

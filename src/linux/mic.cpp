@@ -51,4 +51,5 @@ void Mic::stop() {
 void Mic::close() {
   if (dev_) SDL_CloseAudioDevice(dev_);
   dev_ = 0;
+  tried_ = false;  // start() may open it again (HAL Mac shuts his microphone when it is switched off)
 }

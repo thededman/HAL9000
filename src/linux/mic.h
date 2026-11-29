@@ -12,8 +12,8 @@ class Mic {
   bool start();                     // begin capturing; false if there is no microphone
   void pump(hal::Recording* into);  // move what has been captured into the recording
   void pump(std::vector<int16_t>* onto);  // ... or onto the end of a run of samples ("Hey HAL" listens this way)
-  void stop();
-  void close();
+  void stop();   // stop capturing; the device stays open
+  void close();  // let the device go (start() opens it again)
 
  private:
   SDL_AudioDeviceID dev_ = 0;

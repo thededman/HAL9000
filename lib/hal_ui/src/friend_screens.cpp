@@ -17,7 +17,12 @@ uint16_t rgb(int r, int g, int b) { return lgfx::color565(uint8_t(r), uint8_t(g)
 void eye(lgfx::LovyanGFX& f, int cx, int cy, int r, const View& v, uint32_t nowMs) {
   const bool mine = v.speaker == v.me;
   const float breath = 0.5f + 0.5f * sinf(float(nowMs % 4000) * 6.2832f / 4000.0f);
-  const float drive = mine ? float(v.level) / 255.0f : breath * 0.35f;
+  lens(f, cx, cy, r, mine ? float(v.level) / 255.0f : breath * 0.35f);
+}
+
+}  // namespace
+
+void lens(lgfx::LovyanGFX& f, int cx, int cy, int r, float drive) {
   f.fillCircle(cx, cy, r, rgb(26, 26, 30));
   f.drawCircle(cx, cy, r, rgb(150, 150, 158));
   f.drawCircle(cx, cy, r - 1, rgb(84, 84, 92));
@@ -30,6 +35,8 @@ void eye(lgfx::LovyanGFX& f, int cx, int cy, int r, const View& v, uint32_t nowM
   f.fillCircle(cx, cy, core, rgb(255, 214, 120));
   f.fillCircle(cx - r * 30 / 100, cy - r * 34 / 100, r * 7 / 100 + 1, rgb(210, 120, 110));  // a glint on the glass
 }
+
+namespace {
 
 void battery(lgfx::LovyanGFX& f, int x, int y, const View& v) {
   if (v.battery < 0) return;

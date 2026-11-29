@@ -29,4 +29,7 @@ struct View {
 // buffer the size of the screen (no flicker), but it can be the display itself.
 void draw(lgfx::LovyanGFX& f, const View& v, uint32_t nowMs);
 
+// The eye by itself, `r` pixels in radius: `drive` is how hot its core is, 0..1.
+void lens(lgfx::LovyanGFX& f, int cx, int cy, int r, float drive);
+
 }  // namespace friendui

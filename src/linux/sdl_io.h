@@ -24,7 +24,8 @@ struct KeyInput {
 
 class SdlIo {
  public:
-  bool open(int w, int h, bool fullscreen, int scale);
+  // `title`: the window's name. `resizable`: it can be dragged larger (the picture keeps its shape).
+  bool open(int w, int h, bool fullscreen, int scale, const char* title = "HAL Zero", bool resizable = false);
   void present(M5Canvas& frame);  // the canvas holds byte-swapped RGB565
   void poll(KeyInput* keys);
   void close();

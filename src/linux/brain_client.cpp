@@ -125,10 +125,11 @@ void BrainClient::stopDebate(const std::string& id) {
   push(std::move(job));
 }
 
-void BrainClient::hear(std::vector<uint8_t> wav, bool wake) {
+void BrainClient::hear(std::vector<uint8_t> wav, bool wake, bool follow) {
   Job job;
   job.kind = Job::Kind::Hear;
   job.wake = wake;
+  job.follow = wake && follow;
   job.body.assign(wav.begin(), wav.end());
   push(std::move(job));
 }
@@ -204,8 +205,9 @@ BrainEvent BrainClient::doAsk(const Job& job) {
   event.reply = hal::parseBrainReply(response);
   if (!event.reply.ok) return failed(event.reply.error);
   // (A HAL with no voice has words and no clip: he chirps them, or writes them.)
-  if (event.reply.text.empty() || (event.reply.clip.empty() && hal::castVoiced(hal::castFromId(job.who)))) return failed("bad-reply");
-  if (job.who == "zero") {  // his own line: the audio is needed here
+  const bool own = job.who == self_;
+  if (event.reply.text.empty() || (event.reply.clip.empty() && (own || hal::castVoiced(hal::castFromId(job.who))))) return failed("bad-reply");
+  if (own) {  // his own line: the audio is needed here
     error = fetchClip(job.generation, event.reply.clip, &event.wav);
     if (!error.empty()) return failed(error);
   }
@@ -217,8 +219,10 @@ BrainEvent BrainClient::doAsk(const Job& job) {
 BrainEvent BrainClient::doHear(const Job& job) {
   BrainEvent event;
   hal::HttpResponse response;
-  std::string error = http(job.generation, "POST", job.wake ? "/hear?wake=1" : "/hear", "audio/wav", job.body, kAskMs, 4096,
-                           &response);
+  // (Whose microphone it was, and whether he had been called: with two HALs in one room the
+  // brain tells only one of them what was said.)
+  const std::string path = !job.wake ? std::string("/hear") : "/hear?wake=1&who=" + self_ + (job.follow ? "&follow=1" : "");
+  std::string error = http(job.generation, "POST", path, "audio/wav", job.body, kAskMs, 4096, &response);
   if (!error.empty()) return failed(error);
   event.reply = hal::parseBrainReply(response);
   if (!event.reply.ok) return failed(event.reply.error);
