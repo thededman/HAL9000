@@ -16,7 +16,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   two share, and only on an exact command: nothing the AI writes or looks up can move a door.
   A remote only toggles, so he says he pressed the button, never that a door is open; if the
   board doesn't answer, or he hears a door you haven't named, his screen says so. Step 11 of
-  the setup guide has the parts, the wiring and the cautions to read first.
+  the setup guide has the parts, the wiring and the cautions to read first. A remote that
+  runs from the board can also be wired straight to its two pins, with no optocouplers
+  (`tools/door_setup.py --wiring direct`); between presses the board lets its pins go
+  altogether, so nothing is held while it starts up.
 - `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
 
 ## [0.9.0] - 2026-11-29

@@ -4,6 +4,7 @@
     tools/door_setup.py                      # the board on USB, the Cardputer switched on
     tools/door_setup.py --port /dev/cu.usbserial-XXXX --target pi@cardputerzero.local
     tools/door_setup.py --test 1             # press button 1 now, over USB, to check the wiring
+    tools/door_setup.py --wiring direct      # the buttons are wired straight to the pins (no optocouplers)
 
 Setting up asks for your Wi-Fi network and what you call each door ("the pod bay doors"), then:
   1. makes a new key that only the board and HAL Zero will hold,
@@ -98,12 +99,18 @@ def zero_settings(host: str, port: int, key: str, names: tuple[str, str]) -> str
 def parse_answer(line: str):
     """What the board says about itself ("HALCFG door 0.8.0 wifi=set ip=192.168.1.50 key=set presses=3"), or None."""
     words = line.strip().split(" ")
-    if len(words) != 7 or words[0] != "HALCFG" or words[1] != "door":
+    if len(words) not in (7, 8) or words[0] != "HALCFG" or words[1] != "door":
         return None
     if words[3] not in ("wifi=set", "wifi=none") or not words[4].startswith("ip=") or words[5] not in ("key=set", "key=none"):
         return None
+    # (A board flashed before the wiring could be told says nothing of it: it holds its pins at
+    # 0 V between presses, which presses a button wired straight to one.)
+    wiring = words[7][len("wiring="):] if len(words) == 8 and words[7] in ("wiring=opto", "wiring=direct") else ""
+    if len(words) == 8 and not wiring:
+        return None
     ip = words[4][3:]
-    return {"version": words[2], "wifi": words[3] == "wifi=set", "ip": "" if ip == "-" else ip, "key": words[5] == "key=set"}
+    return {"version": words[2], "wifi": words[3] == "wifi=set", "ip": "" if ip == "-" else ip, "key": words[5] == "key=set",
+            "wiring": wiring}
 
 
 def find_board(port, say, clock=time.monotonic):
@@ -111,6 +118,27 @@ def find_board(port, say, clock=time.monotonic):
     if who is None:
         say("Nothing on that port answers as the door board. Is it flashed (pio run -e door -t upload)?")
     return who
+
+
+def set_wiring(port, wiring: str, say=print, clock=time.monotonic) -> int:
+    """Tell the board how its pins reach the buttons ("opto" or "direct"). Returns the exit code."""
+    who = find_board(port, say, clock)
+    if who is None:
+        return 1
+    if not who["wiring"]:
+        say("This board's firmware is too old to be told its wiring, and it holds its pins at 0 V: with a button")
+        say("wired straight to a pin, that button is being held down. Take those wires off and flash it again:")
+        say("  ~/.platformio/penv/bin/pio run -e door -t upload")
+        return 1
+    port.write_line(f"HALDOOR WIRING {wiring}")
+    for _ in range(12):
+        if port.read_line(0.5) == f"HALDOOR WIRING {wiring}":
+            say("The board now presses by pulling a pin to 0 V: for buttons wired straight to GPIO26 and GPIO27."
+                if wiring == "direct" else
+                "The board now presses by raising a pin to 3.3 V: for buttons behind optocouplers.")
+            return 0
+    say("The board didn't take that.")
+    return 1
 
 
 def test_press(port, button: int, say=print, clock=time.monotonic) -> int:
@@ -187,6 +215,9 @@ def main(argv=None) -> int:
     ap.add_argument("--host", default=DOOR_HOST, help="where HAL Zero finds the board (its name, or a fixed address)")
     ap.add_argument("--press-ms", type=int, default=0, help="how long the board holds a button (default 600)")
     ap.add_argument("--test", type=int, choices=(1, 2), help="press this button now, over USB, and change nothing")
+    ap.add_argument("--wiring", choices=("opto", "direct"),
+                    help="tell the board how its pins reach the buttons, and stop (or go on to --test): opto, through "
+                         "optocouplers (as it starts out); direct, straight to the buttons of a remote powered from the board")
     args = ap.parse_args(argv)
     try:
         target = check_target(args.target)
@@ -211,6 +242,10 @@ def main(argv=None) -> int:
         print(f"Couldn't open {path}: {e.strerror or e}")
         return 1
     try:
+        if args.wiring:
+            code = set_wiring(port, args.wiring)
+            if code or not args.test:
+                return code
         if args.test:
             return test_press(port, args.test)
         return configure(port, target, args.host, args.press_ms)

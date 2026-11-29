@@ -29,8 +29,9 @@ REF_PROOF = {1: "c67dc3c86796bc506cb66a188630322626d09a11aac8134d269b5727178cb7b
 class FakeBoard:
     """The door board at the other end of the cable: answers as the firmware does."""
 
-    def __init__(self, takes=True, joins_after=2, silent=False):
+    def __init__(self, takes=True, joins_after=2, silent=False, old=False):
         self.takes, self.joins_after, self.silent = takes, joins_after, silent
+        self.old, self.wiring = old, "opto"  # old: flashed before its wiring could be told
         self.written, self.replies, self.wifi, self.key, self.asked_since_setup = [], [], False, False, 0
 
     def write_line(self, line):
@@ -42,7 +43,11 @@ class FakeBoard:
             joined = self.wifi and self.asked_since_setup > self.joins_after
             self.replies.append("door board 0.8.0, wifi not set up, key not set")
             self.replies.append(f"HALCFG door 0.8.0 wifi={'set' if self.wifi else 'none'} "
-                                f"ip={'192.168.1.50' if joined else '-'} key={'set' if self.key else 'none'} presses=0")
+                                f"ip={'192.168.1.50' if joined else '-'} key={'set' if self.key else 'none'} presses=0"
+                                + ("" if self.old else f" wiring={self.wiring}"))
+        elif line.startswith("HALDOOR WIRING ") and not self.old:
+            self.wiring = line.split(" ")[2]
+            self.replies.append(line)
         elif line.startswith("HALDOOR TEST "):
             self.replies.append("HALDOOR OK " + line[-1])
         elif line.startswith("HALCFG "):
@@ -124,7 +129,7 @@ class Settings(unittest.TestCase):
 
     def test_what_the_board_says_of_itself(self):
         got = ds.parse_answer("HALCFG door 0.8.0 wifi=set ip=192.168.1.50 key=set presses=3")
-        self.assertEqual(got, {"version": "0.8.0", "wifi": True, "ip": "192.168.1.50", "key": True})
+        self.assertEqual(got, {"version": "0.8.0", "wifi": True, "ip": "192.168.1.50", "key": True, "wiring": ""})
         self.assertEqual(ds.parse_answer("HALCFG door 0.8.0 wifi=none ip=- key=none presses=0")["ip"], "")
         for other in ("HALCFG nano 0.7.0 wifi=set ip=192.168.1.40", "HALCFG OK", "door: listening", ""):
             self.assertIsNone(ds.parse_answer(other))
@@ -198,6 +203,34 @@ class SetUp(unittest.TestCase):
         self.assertEqual(ds.test_press(board, 2, say=said.append, clock=Clock()), 0)
         self.assertIn("HALDOOR TEST 2", board.written)
         self.assertEqual(board.settings(), "")  # and nothing was changed
+
+    def test_the_board_is_told_its_wiring(self):
+        board, said = FakeBoard(), []
+        self.assertEqual(ds.set_wiring(board, "direct", say=said.append, clock=Clock()), 0)
+        self.assertEqual(board.wiring, "direct")
+        self.assertIn("pulling a pin to 0 V", "\n".join(said))
+        self.assertEqual(board.settings(), "")  # its Wi-Fi and key are not touched
+        self.assertEqual(ds.set_wiring(board, "opto", say=said.append, clock=Clock()), 0)
+        self.assertEqual(board.wiring, "opto")
+
+    def test_an_old_board_is_not_told_but_its_danger_is(self):
+        # Flashed before this: it holds its pins at 0 V, which presses a button wired straight to one.
+        board, said = FakeBoard(old=True), []
+        self.assertEqual(ds.set_wiring(board, "direct", say=said.append, clock=Clock()), 1)
+        self.assertNotIn("HALDOOR WIRING direct", board.written)
+        text = "\n".join(said)
+        self.assertIn("Take those wires off", text)
+        self.assertIn("pio run -e door -t upload", text)
+
+    def test_what_a_board_that_knows_its_wiring_says(self):
+        new = ds.parse_answer("HALCFG door 0.9.0 wifi=set ip=192.168.1.50 key=set presses=3 wiring=direct")
+        self.assertEqual((new["wiring"], new["ip"], new["key"]), ("direct", "192.168.1.50", True))
+        old = ds.parse_answer("HALCFG door 0.8.0 wifi=none ip=- key=none presses=0")
+        self.assertEqual((old["wiring"], old["ip"], old["wifi"]), ("", "", False))
+        for bad in ("HALCFG door 0.9.0 wifi=set ip=- key=set presses=0 wiring=relay",
+                    "HALCFG door 0.9.0 wifi=set ip=- key=set presses=0 wiring=direct extra",
+                    "HALCFG nano 0.9.0 wifi=set ip=- key=set presses=0"):
+            self.assertIsNone(ds.parse_answer(bad), bad)
 
 
 class StandIn(unittest.TestCase):

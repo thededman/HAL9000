@@ -224,4 +224,24 @@ DoorGate::Verdict DoorGate::onLine(const std::string& raw, uint32_t nowMs) {
   return out;
 }
 
+DoorPin doorPinFor(DoorWiring wiring, bool pressing) {
+  if (!pressing) return DoorPin::LetGo;
+  return wiring == DoorWiring::Direct ? DoorPin::Low : DoorPin::High;
+}
+
+const char* doorWiringName(DoorWiring wiring) { return wiring == DoorWiring::Direct ? "direct" : "opto"; }
+
+bool parseDoorWiring(const std::string& word, DoorWiring* out) {
+  if (word != "opto" && word != "direct") return false;
+  if (out) *out = word == "direct" ? DoorWiring::Direct : DoorWiring::Opto;
+  return true;
+}
+
+bool parseDoorWiringLine(const std::string& line, DoorWiring* out) {
+  static const std::string kHead = "HALDOOR WIRING ";
+  return line.compare(0, kHead.size(), kHead) == 0 && parseDoorWiring(line.substr(kHead.size()), out);
+}
+
+std::string doorWiringLine(DoorWiring wiring) { return std::string("HALDOOR WIRING ") + doorWiringName(wiring); }
+
 }  // namespace hal

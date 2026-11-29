@@ -45,9 +45,23 @@ std::string callerLine, serialLine;
 bool serialOverflow = false, wifiAsked = false, wasJoined = false;
 uint32_t wifiAskedAt = 0;
 int presses = 0;
+hal::DoorWiring wiring = hal::DoorWiring::Opto;  // how the pins reach the buttons (hal_door.h); told over USB, and kept
+
+// A pin as an input drives nothing at all: no optocoupler lights, and a button wired straight
+// to it is not held. That is how every pin is left between presses, and the first thing done
+// at power-on. When it does drive, its level is set before its output is switched on.
+void setPin(int pin, hal::DoorPin to) {
+  if (to == hal::DoorPin::LetGo) {
+    pinMode(pin, INPUT);
+    return;
+  }
+  digitalWrite(pin, to == hal::DoorPin::High ? HIGH : LOW);
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, to == hal::DoorPin::High ? HIGH : LOW);
+}
 
 void letGo() {
-  for (int pin : kButtonPin) digitalWrite(pin, LOW);
+  for (int pin : kButtonPin) setPin(pin, hal::DoorPin::LetGo);
   digitalWrite(kLedPin, LOW);
 }
 
@@ -56,7 +70,7 @@ void letGo() {
 void press(int button) {
   letGo();
   digitalWrite(kLedPin, HIGH);
-  digitalWrite(kButtonPin[button - 1], HIGH);
+  setPin(kButtonPin[button - 1], hal::doorPinFor(wiring, true));
   delay(uint32_t(cfg.doorPressMs));
   letGo();
   ++presses;
@@ -66,9 +80,11 @@ void loadSettings() {
   Preferences prefs;
   prefs.begin("hal", false);  // (not read-only: the first time, there is nothing to open until this makes it)
   const String text = prefs.isKey("config") ? prefs.getString("config", "") : String();
+  const String wired = prefs.isKey("wiring") ? prefs.getString("wiring", "") : String();
   prefs.end();
   cfg = hal::parseConfig(text.c_str(), nullptr);
   gate = hal::DoorGate(cfg.doorKey);
+  if (!hal::parseDoorWiring(wired.c_str(), &wiring)) wiring = hal::DoorWiring::Opto;
 }
 
 void joinWifi(uint32_t now) {
@@ -92,8 +108,23 @@ void onSerialLine(const std::string& raw, uint32_t now) {
   if (hal::isFriendQuery(line)) {
     const bool joined = WiFi.status() == WL_CONNECTED;
     Serial.println((hal::friendAnswer("door", hal::kHalVersion, !cfg.wifiSsid.empty(), joined ? WiFi.localIP().toString().c_str() : "") +
-                    " key=" + (gate.ready() ? "set" : "none") + " presses=" + std::to_string(presses))
+                    " key=" + (gate.ready() ? "set" : "none") + " presses=" + std::to_string(presses) + " wiring=" +
+                    hal::doorWiringName(wiring))
                        .c_str());
+    return;
+  }
+  // How the pins reach the buttons is a fact about the soldering, so it is told here, at the
+  // USB port, apart from the Wi-Fi and the key, and it outlasts them.
+  hal::DoorWiring told;
+  if (hal::parseDoorWiringLine(line, &told)) {
+    letGo();
+    Preferences prefs;
+    prefs.begin("hal", false);
+    const bool kept = prefs.putString("wiring", hal::doorWiringName(told)) > 0;
+    prefs.end();
+    if (kept) wiring = told;
+    halLog("door: wiring %s", kept ? hal::doorWiringName(wiring) : "could not be kept");
+    Serial.println(kept ? hal::doorWiringLine(wiring).c_str() : "HALDOOR WIRING BAD");
     return;
   }
   if (line == "HALDOOR TEST 1" || line == "HALDOOR TEST 2") {
@@ -194,19 +225,16 @@ void pumpCallers(uint32_t now) {
 }  // namespace
 
 void setup() {
-  // The buttons first, before anything can go wrong: let go of both.
-  for (int pin : kButtonPin) {
-    digitalWrite(pin, LOW);
-    pinMode(pin, OUTPUT);
-    digitalWrite(pin, LOW);
-  }
+  // The buttons first, before anything can go wrong: let go of both. (As inputs they drive
+  // nothing, which is also how the chip leaves these two pins while it starts up.)
+  for (int pin : kButtonPin) setPin(pin, hal::DoorPin::LetGo);
   pinMode(kLedPin, OUTPUT);
   digitalWrite(kLedPin, LOW);
   Serial.begin(115200);
   halLogNeverWaits();
   loadSettings();
-  halLog("door board %s, wifi %s, key %s", hal::kHalVersion, cfg.wifiSsid.empty() ? "not set up" : "set up",
-         gate.ready() ? "set" : "not set (it will press for nobody): tools/door_setup.py");
+  halLog("door board %s, wifi %s, key %s, wiring %s", hal::kHalVersion, cfg.wifiSsid.empty() ? "not set up" : "set up",
+         gate.ready() ? "set" : "not set (it will press for nobody): tools/door_setup.py", hal::doorWiringName(wiring));
   joinWifi(millis());
 }
 

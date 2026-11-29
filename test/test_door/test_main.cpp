@@ -281,6 +281,41 @@ void test_what_the_brain_is_asked_to_say() {
   TEST_ASSERT_TRUE(hal::doorUnknownNote(std::string(400, 's')).size() <= 300);
 }
 
+// ---- how a pin reaches its button ----
+
+void test_a_pin_is_let_go_between_presses_whatever_the_wiring() {
+  using hal::DoorPin;
+  using hal::DoorWiring;
+  // Between presses it drives nothing: a pin held at 0 V is a button held down on a remote
+  // wired direct, which is how a door came to be pressed at every power-on.
+  TEST_ASSERT_TRUE(hal::doorPinFor(DoorWiring::Opto, false) == DoorPin::LetGo);
+  TEST_ASSERT_TRUE(hal::doorPinFor(DoorWiring::Direct, false) == DoorPin::LetGo);
+  // A press: high lights an optocoupler; 0 V is the button itself on a remote wired direct.
+  TEST_ASSERT_TRUE(hal::doorPinFor(DoorWiring::Opto, true) == DoorPin::High);
+  TEST_ASSERT_TRUE(hal::doorPinFor(DoorWiring::Direct, true) == DoorPin::Low);
+}
+
+void test_the_wiring_is_told_over_usb() {
+  hal::DoorWiring w = hal::DoorWiring::Opto;
+  TEST_ASSERT_TRUE(hal::parseDoorWiringLine("HALDOOR WIRING direct", &w));
+  TEST_ASSERT_TRUE(w == hal::DoorWiring::Direct);
+  TEST_ASSERT_TRUE(hal::parseDoorWiringLine("HALDOOR WIRING opto", &w));
+  TEST_ASSERT_TRUE(w == hal::DoorWiring::Opto);
+  w = hal::DoorWiring::Direct;
+  for (const char* bad : {"HALDOOR WIRING", "HALDOOR WIRING ", "HALDOOR WIRING relay", "HALDOOR WIRING Direct",
+                          "HALDOOR WIRING direct ", "haldoor wiring direct", "HALDOOR TEST 1", "WIRING direct", ""}) {
+    TEST_ASSERT_FALSE_MESSAGE(hal::parseDoorWiringLine(bad, &w), bad);
+  }
+  TEST_ASSERT_TRUE(w == hal::DoorWiring::Direct);  // a line that isn't one changes nothing
+  TEST_ASSERT_TRUE(hal::parseDoorWiringLine("HALDOOR WIRING opto", nullptr));
+  TEST_ASSERT_EQUAL_STRING("HALDOOR WIRING direct", hal::doorWiringLine(hal::DoorWiring::Direct).c_str());
+  TEST_ASSERT_EQUAL_STRING("HALDOOR WIRING opto", hal::doorWiringLine(hal::DoorWiring::Opto).c_str());
+  TEST_ASSERT_EQUAL_STRING("direct", hal::doorWiringName(hal::DoorWiring::Direct));
+  hal::DoorWiring word = hal::DoorWiring::Direct;
+  TEST_ASSERT_TRUE(hal::parseDoorWiring("opto", &word) && word == hal::DoorWiring::Opto);
+  TEST_ASSERT_FALSE(hal::parseDoorWiring("", &word));
+}
+
 // ---- settings ----
 
 void test_door_settings() {
@@ -334,6 +369,8 @@ int main(int, char**) {
   RUN_TEST(test_what_the_board_answered);
   RUN_TEST(test_banners);
   RUN_TEST(test_what_the_brain_is_asked_to_say);
+  RUN_TEST(test_a_pin_is_let_go_between_presses_whatever_the_wiring);
+  RUN_TEST(test_the_wiring_is_told_over_usb);
   RUN_TEST(test_door_settings);
   return UNITY_END();
 }

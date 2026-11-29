@@ -93,4 +93,24 @@ class DoorGate {
   int strikes_ = 0;
 };
 
+// How a button pin reaches its button on the remote.
+//  Opto:   through an optocoupler, which closes across the button (the guide's wiring, and the
+//          only one for a remote that keeps its own battery). The pin goes high to press.
+//  Direct: straight to the button's contact, on a remote that runs from the board's own 3.3 V
+//          and whose button reads "pressed" at 0 V. The pin is pulled to 0 V to press.
+// Between presses the pin is let go altogether, driving nothing, whichever wiring it is. A pin
+// held at 0 V would be a button held down on a remote wired direct (found on the real thing,
+// 2026-11-29: the door was pressed at every power-on). Let go, a board that has just
+// restarted, or one told the wrong wiring, holds no button: the worst a wrong setting can do
+// is a press that does nothing.
+enum class DoorWiring { Opto, Direct };
+enum class DoorPin { LetGo, High, Low };  // an input driving nothing; driven to 3.3 V; driven to 0 V
+
+DoorPin doorPinFor(DoorWiring wiring, bool pressing);
+const char* doorWiringName(DoorWiring wiring);                    // "opto" or "direct"
+bool parseDoorWiring(const std::string& word, DoorWiring* out);   // false for any other word
+// Over the board's USB port only: "HALDOOR WIRING direct" (or "opto"). Answered with the same line.
+bool parseDoorWiringLine(const std::string& line, DoorWiring* out);
+std::string doorWiringLine(DoorWiring wiring);
+
 }  // namespace hal

@@ -647,6 +647,30 @@ A remote with anything else (two cells, or the small 12 V A23 battery) keeps its
 never connect that to the board, and on such a remote find each button's higher contact with
 the meter before wiring it. The optocouplers work the same either way.
 
+**Without optocouplers.** A button can be wired straight to its pin, but only on a remote that
+runs from the board's 3.3 V as above (the two then share a ground), and only if its buttons
+read "pressed" at 0 V. To find out, with the remote powered from the board, hold the meter's
+black probe on GND and touch red to each side of a button: one side reads about 3.3 V until
+you press the button, and 0 V while you do. That side goes to the pin, through a 330 Ω to
+1 kΩ resistor if you have one. The button's other side is ground already and needs no wire.
+
+```
+ESP32 GPIO26 ──[ 330 Ω ]── button 1, the side that reads 3.3 V
+ESP32 GPIO27 ──[ 330 Ω ]── button 2, the side that reads 3.3 V
+```
+
+Flash the board (11.3) and tell it so **before** those two wires go on:
+
+```bash
+tools/door_setup.py --wiring direct
+```
+
+It then presses by pulling a pin to 0 V for a moment (`--wiring opto` puts it back). Between
+presses the board lets its pins go altogether, whichever wiring it has, so that nothing is
+held while it starts up. A door board flashed before this was added held them at 0 V, which
+on this wiring is a button held down: the door moved every time the board was powered. If the
+tool says the firmware is too old, take the two wires off and flash it again.
+
 **11.3 Flash the board.** Plug it in on its own (with other devices plugged in, add
 `--upload-port` and its port). Some boards need BOOT held down while the upload starts.
 
@@ -667,6 +691,11 @@ The board's own light comes on for a moment and the remote should light exactly 
 press its first button; `--test 2` tries the second. This works over the USB cable only, with
 no key: whoever holds the cable holds the remote. If the remote does nothing, swap that
 button's two wires, and check which way round the optocoupler sits.
+
+Then unplug the board and plug it in again, twice, watching the remote: its light must stay
+off. A board that presses a button as it powers up would move the door after every power cut,
+and must not go near the garage until that is found (wired straight to the pins: has it been
+told, with `--wiring direct`, and flashed since that was added?).
 
 **11.5 Set it up.** With the board on USB and the Cardputer switched on:
 
