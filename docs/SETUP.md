@@ -611,7 +611,8 @@ writes, and nothing looked up on the internet, can move a door.
 - for each button: a PC817 optocoupler (an EL817 or LTV-817 is the same part) and a 330 Ω resistor
 - if the remote runs from a single 3 V coin cell (CR2032 or CR2016) and you want the board to
   power it: a 10 µF capacitor
-- thin wire, a soldering iron, and a case to keep it in
+- thin wire, a soldering iron, and a case to keep it in ([hardware/door-box](../hardware/door-box)
+  has one to print, for an ESP32 DevKit V1 and one kind of remote, with its measurements easy to change)
 
 **11.2 Wire it.** Each optocoupler is a switch the board closes across one button's two
 contacts, just as the button does: no pin of the board ever drives the remote's circuit. On a

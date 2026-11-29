@@ -21,6 +21,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (`tools/door_setup.py --wiring direct`); between presses the board lets its pins go
   altogether, so nothing is held while it starts up.
 - `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
+- **A box to print for the door board** (`hardware/door-box`): the ESP32 and the remote's
+  board stacked, the USB port reachable, a lid that snaps on, three parts and no supports.
+  Its measurements are at the top of one script, which makes the printable files and checks
+  that everything fits.
 
 ## [0.9.0] - 2026-11-29
 

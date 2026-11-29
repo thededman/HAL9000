@@ -283,6 +283,7 @@ a door. The parts, the wiring and the cautions are
 | `tools/fake_old_hal.py` | A stand-in desk HAL (or friend) for testing HAL Zero without the devices |
 | `src/friend/`, `tools/friend_wifi.py` | Optional friends on other M5Stack devices (HAL Nano, HAL Card, HAL Paper), and the tool that gives one your Wi-Fi |
 | `src/door/`, `tools/door_setup.py`, `tools/fake_door.py` | The optional door board (an ESP32 that presses a garage remote's buttons for HAL Zero), its set-up tool, and a stand-in for trying it without hardware |
+| `hardware/door-box/` | A box to 3D print for the door board: the design as a script, and the printable files |
 | `brain/`, `tools/brain.sh` | The AI brain: a small server on your computer that answers as either HAL |
 | `src/mac/`, `tools/hal_mac.sh` | HAL Mac: a HAL in a window on the computer itself, and the tool that installs his app |
 | `sd-template/hal/config.txt` | Settings file template for the SD card |
