@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "hal_config.h"
@@ -258,6 +259,61 @@ void test_the_range_is_picked_at_the_start_from_the_quietest_moment() {
   TEST_ASSERT_TRUE(started);
 }
 
+// ---- the room, measured as the microphone opens ----
+
+static int measured(hal::RoomMeasure& m, std::initializer_list<std::pair<int, int>> runs) {  // {level, how many moments}
+  for (const auto& run : runs)
+    for (int i = 0; i < run.second; ++i) m.feed(uint8_t(run.first));
+  return m.room();
+}
+
+void test_the_room_is_measured_past_the_microphone_s_first_moments() {
+  // The Mac's microphone as it opened on 2026-11-29: nothing at all, then a few moments far
+  // quieter than the room, then the room (85). The quietest moment would say 3.
+  hal::RoomMeasure m;
+  m.begin();
+  for (int i = 0; i < 40; ++i) TEST_ASSERT_FALSE(m.feed(0));  // nothing at all is not counted, however long it lasts
+  TEST_ASSERT_FALSE(m.done());
+  TEST_ASSERT_EQUAL(0, m.room());
+  int fed = 0;
+  for (int level : {3, 3, 5, 8, 12, 20, 35, 60}) {
+    TEST_ASSERT_FALSE(m.feed(uint8_t(level)));
+    ++fed;
+  }
+  bool known = false;
+  for (; !known; ++fed) known = m.feed(uint8_t(83 + fed % 5));  // the room: 83 to 87
+  TEST_ASSERT_EQUAL(hal::RoomMeasure::kSkip + hal::RoomMeasure::kTake, fed);  // a second and a half of sound
+  TEST_ASSERT_TRUE(m.done());
+  TEST_ASSERT_INT_WITHIN(2, 85, m.room());
+  hal::WakeRange range;
+  TEST_ASSERT_EQUAL(8, range.begin(m.room()));  // right at once: 85 -> 10
+  TEST_ASSERT_TRUE(m.feed(200));                // told more after that, it has its answer already
+  TEST_ASSERT_INT_WITHIN(2, 85, m.room());
+}
+
+void test_the_room_is_the_quiet_end_of_what_was_heard() {
+  hal::RoomMeasure m;
+  // A microphone slow to wake: half a dozen quiet moments spill into the second that counts.
+  m.begin();
+  TEST_ASSERT_EQUAL(85, measured(m, {{85, 25}, {4, 6}, {85, 44}}));
+  // Someone speaking through most of it: the gaps between words are still the room.
+  m.begin();
+  TEST_ASSERT_EQUAL(85, measured(m, {{85, 25}, {255, 15}, {85, 6}, {255, 20}, {85, 9}}));
+  // ... and if they never pause, he takes the room to be louder than it is, which only makes
+  // him hear it quieter for a while (WakeRange::settle brings it back).
+  m.begin();
+  TEST_ASSERT_EQUAL(255, measured(m, {{85, 25}, {255, 45}, {85, 5}}));
+  // The Cardputer Zero's quiet microphone: the room is the room.
+  m.begin();
+  TEST_ASSERT_EQUAL(4, measured(m, {{3, 10}, {5, 15}, {4, 50}}));
+  hal::WakeRange range;
+  TEST_ASSERT_EQUAL(1, range.begin(m.room()));
+  // Opened afresh, it starts again.
+  m.begin();
+  TEST_ASSERT_FALSE(m.done());
+  TEST_ASSERT_EQUAL(0, m.room());
+}
+
 void test_told_to_stop_listening() {
   WakeListener w;
   feed(w, 2, 1000);
@@ -299,6 +355,8 @@ int main(int, char**) {
   RUN_TEST(test_the_range_comes_back_when_the_room_goes_quiet_and_has_its_limits);
   RUN_TEST(test_the_listener_keeps_what_it_knows_of_the_room_when_rescaled);
   RUN_TEST(test_the_range_is_picked_at_the_start_from_the_quietest_moment);
+  RUN_TEST(test_the_room_is_measured_past_the_microphone_s_first_moments);
+  RUN_TEST(test_the_room_is_the_quiet_end_of_what_was_heard);
   RUN_TEST(test_wake_is_off_unless_asked_for);
   return UNITY_END();
 }

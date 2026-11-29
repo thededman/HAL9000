@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **HAL Mac is ready about two seconds after he opens.** A Mac's microphone starts with a
+  moment of nothing and then a few very quiet moments, and he took those for the room. For
+  the next half minute a quiet room sounded loud to him and a question could be missed. He
+  now lets the microphone's first moments go by before he measures the room.
+
 ## [0.9.0] - 2026-11-29
 
 ### Added
