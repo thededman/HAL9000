@@ -652,6 +652,7 @@ too. A line `volume=120` in his `config.txt` makes him quieter (0 to 255; the us
 
 | His window says | What to do |
 |---|---|
+| `I HEARD THAT, BUT NOT "HEY HAL"` | He heard you, but the words didn't begin with his name as the recogniser wrote it. Say "Hey HAL" a little apart from the rest, or "Hey HAL" alone and then the question |
 | `THE BRAIN ISN'T RUNNING, DAVE` | `tools/brain.sh start` |
 | `THE BRAIN DOESN'T KNOW MY KEY` | The brain was paired again since he was installed: `tools/hal_mac.sh install` |
 | `THE BRAIN IS TAKING TOO LONG, DAVE` | The model is still loading, or busy with another HAL: ask again |

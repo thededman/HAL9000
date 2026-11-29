@@ -235,6 +235,10 @@ int main(int argc, char** argv) {
 
   hal::Solo solo;
   hal::WakeListener ears;
+  hal::WakeRange range;
+  uint32_t rangedAt = 0;
+  bool measuring = false;  // the microphone has just been opened: its first second is only measured
+  int measured = 0, quietest = 255;
   Mic mic;
   std::vector<int16_t> sound;     // what the microphone has heard lately
   size_t fed = 0;                 // how much of it the listener has been given
@@ -260,6 +264,9 @@ int main(int argc, char** argv) {
   auto openMic = [&]() {
     if (!listens || micOpen) return;
     micOpen = mic.start();
+    measuring = micOpen;  // its first second tells him how loud a microphone it is
+    measured = 0;
+    quietest = 255;
     if (micOpen) return;
     halLog("no microphone (or macOS hasn't been told he may use it): questions can still be typed");
     solo.setMicrophone(false);
@@ -376,7 +383,19 @@ int main(int argc, char** argv) {
       micLevel = 0;
     } else {
       while (sound.size() - fed >= frameSamples) {
-        const int level = hal::wakeLevel(&sound[fed], frameSamples);
+        if (measuring) {  // the quietest of the first fifty moments is the room, even if someone is speaking
+          const int raw = hal::wakeLevel(&sound[fed], frameSamples);
+          fed += frameSamples;
+          if (raw < quietest) quietest = raw;
+          if (++measured < 50) continue;
+          measuring = false;
+          if (quietest == 0) continue;  // silence (not allowed to listen yet?): nothing learnt
+          ears.assume(quietest / range.begin(quietest));
+          halLog("microphone: a quiet moment reads %d, so he hears it %d time%s quieter", quietest, range.divide(),
+                 range.divide() == 1 ? "" : "s");
+          continue;
+        }
+        const int level = hal::wakeLevel(&sound[fed], frameSamples, range.divide());
         const auto event = ears.feed(uint8_t(level));
         fed += frameSamples;
         micLevel = level;
@@ -406,6 +425,17 @@ int main(int argc, char** argv) {
       if (!ears.speaking() && fed > 3 * keep) {
         sound.erase(sound.begin(), sound.begin() + long(fed - keep));
         fed = keep;
+      }
+    }
+    // A computer's microphone is a loud one: about once a second, with nobody speaking, see
+    // whether the sound should be made quieter (or less so) for him. What goes to the speech
+    // recogniser is the sound as it was.
+    if (!solo.deaf(now) && !ears.speaking() && now - rangedAt >= 1000) {
+      rangedAt = stamp(now);
+      const int was = range.divide();
+      if (range.settle(ears.roomLevel())) {
+        ears.rescale(float(was) / float(range.divide()));
+        halLog("the room is loud to this microphone: he now hears it %d times quieter", range.divide());
       }
     }
     // How the room sounds to him, every ten seconds: numbers only.

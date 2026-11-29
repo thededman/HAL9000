@@ -85,7 +85,13 @@ SoloDo Solo::onHeard(const std::string& heard, uint32_t now) {
   checking_ = checkFollows_ = false;
   if (muted_) return {};  // switched off while it was being checked: it is dropped unread
   const WakeHeard match = wakeMatch(heard);
-  if (!match.forHim && !follows) return {};  // not said to him: dropped, and its words kept nowhere
+  if (!match.forHim && !follows) {
+    // Not said to him: dropped, and its words kept nowhere. He does say that he heard
+    // something, so that Dave can tell "didn't hear me" from "didn't hear his name".
+    if (!tidy(heard).empty()) missedUntil_ = stamp(now + kMissedMs);
+    return {};
+  }
+  missedUntil_ = 0;
   const std::string text = tidy(match.forHim ? match.question : heard);
   if (text.empty()) {
     if (!match.forHim) return {};  // he was waiting for a question and there was nothing in it
@@ -153,6 +159,7 @@ void Solo::tick(uint32_t now) {
   }
   if (deafUntil_ && past(now, deafUntil_)) deafUntil_ = 0;
   if (!trouble_.empty() && past(now, troubleUntil_)) trouble_.clear();
+  if (missedUntil_ && past(now, missedUntil_)) missedUntil_ = 0;
 }
 
 std::string Solo::status(uint32_t now) const {
@@ -165,6 +172,7 @@ std::string Solo::status(uint32_t now) const {
   if (muted_) return "MICROPHONE OFF";
   if (silent_) return "I HEAR ONLY SILENCE: MAY I USE THE MICROPHONE?";
   if (state_ == State::Called) return "YES, DAVE?";
+  if (missedUntil_) return "I HEARD THAT, BUT NOT \"HEY HAL\"";
   return "LISTENING FOR \"HEY HAL\"";
 }
 

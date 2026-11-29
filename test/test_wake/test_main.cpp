@@ -22,6 +22,15 @@ static void expectQuestion(const char* heard, const char* question) {
   TEST_ASSERT_EQUAL_STRING_MESSAGE(question, got.question.c_str(), heard);
 }
 
+void test_hal_mac_by_his_full_name() {
+  expectQuestion("Hey HAL Mac, what time is it?", "What time is it?");
+  expectQuestion("Hey Hal Mack. Are you there?", "Are you there?");
+  const hal::WakeHeard call = hal::wakeMatch("Hey HAL Mac.");
+  TEST_ASSERT_TRUE(call.forHim);
+  TEST_ASSERT_EQUAL_STRING("", call.question.c_str());
+  expectQuestion("Hey HAL, Mac or PC?", "Or PC?");  // the price of a name that is also a word
+}
+
 void test_hey_hal_and_a_question() {
   expectQuestion("Hey HAL, what time is it?", "What time is it?");
   expectQuestion("Hey Hal. What do you think of the desk unit?", "What do you think of the desk unit?");
@@ -161,6 +170,94 @@ void test_he_gets_used_to_a_steady_hum() {
   TEST_ASSERT_EQUAL(int(Event::Ended), int(seen[0]));
 }
 
+// ---- a microphone much louder than the Cardputer Zero's ----
+
+void test_a_loud_microphone_is_made_quieter() {
+  int16_t room[320];
+  for (int i = 0; i < 320; ++i) room[i] = int16_t(i % 2 ? 80 : -80);
+  TEST_ASSERT_EQUAL_UINT8(80, hal::wakeLevel(room, 320));
+  TEST_ASSERT_EQUAL_UINT8(80, hal::wakeLevel(room, 320, 1));
+  TEST_ASSERT_EQUAL_UINT8(10, hal::wakeLevel(room, 320, 8));
+  TEST_ASSERT_EQUAL_UINT8(80, hal::wakeLevel(room, 320, 0));  // nonsense divides by nothing
+  int16_t voice[320];
+  for (int i = 0; i < 320; ++i) voice[i] = int16_t(i % 2 ? 6000 : -6000);
+  TEST_ASSERT_EQUAL_UINT8(255, hal::wakeLevel(voice, 320));     // off the top of the scale as it is ...
+  TEST_ASSERT_EQUAL_UINT8(187, hal::wakeLevel(voice, 320, 32));  // ... and on it once made quieter
+  TEST_ASSERT_EQUAL_UINT8(0, hal::wakeLevel(nullptr, 320, 8));
+}
+
+void test_the_range_settles_where_a_quiet_room_reads_low() {
+  hal::WakeRange range;
+  TEST_ASSERT_EQUAL(1, range.divide());
+  // A Mac's microphone: the room reads 85. Each second it is told so; every third it halves.
+  int room = 85, changes = 0;
+  for (int second = 0; second < 30; ++second) {
+    if (!range.settle(room)) continue;
+    ++changes;
+    room /= 2;
+  }
+  TEST_ASSERT_EQUAL(8, range.divide());  // 85 -> 42 -> 21 -> 10
+  TEST_ASSERT_EQUAL(3, changes);
+  TEST_ASSERT_EQUAL(10, room);
+  // The Cardputer Zero's quiet microphone is left as it is.
+  hal::WakeRange quiet;
+  for (int second = 0; second < 60; ++second) TEST_ASSERT_FALSE(quiet.settle(second % 2 ? 3 : 7));
+  TEST_ASSERT_EQUAL(1, quiet.divide());
+}
+
+void test_the_range_comes_back_when_the_room_goes_quiet_and_has_its_limits() {
+  hal::WakeRange range;
+  for (int i = 0; i < 3; ++i) range.settle(40);
+  TEST_ASSERT_EQUAL(2, range.divide());
+  range.settle(40);
+  range.settle(5);  // one quieter second: the count starts again
+  range.settle(40);
+  range.settle(40);
+  TEST_ASSERT_EQUAL(2, range.divide());
+  for (int i = 0; i < 9; ++i) TEST_ASSERT_FALSE(range.settle(1));
+  TEST_ASSERT_TRUE(range.settle(1));  // ten quiet seconds running: a quieter microphone now
+  TEST_ASSERT_EQUAL(1, range.divide());
+  for (int i = 0; i < 30; ++i) range.settle(0);
+  TEST_ASSERT_EQUAL(1, range.divide());  // never below 1
+  for (int i = 0; i < 100; ++i) range.settle(255);
+  TEST_ASSERT_EQUAL(hal::WakeRange::kMaxDivide, range.divide());  // nor above its limit
+}
+
+void test_the_listener_keeps_what_it_knows_of_the_room_when_rescaled() {
+  WakeListener ears;
+  // Left to find out for himself, he takes a loud microphone's room for speech that never
+  // pauses, and only then gets used to it: twenty seconds here.
+  for (int i = 0; i < 1000; ++i) ears.feed(80);
+  TEST_ASSERT_INT_WITHIN(3, 80, ears.roomLevel());
+  ears.rescale(0.125f);
+  TEST_ASSERT_INT_WITHIN(1, 10, ears.roomLevel());
+  TEST_ASSERT_FALSE(ears.speaking());
+  // The same room, now reading 10, is still just the room: nothing starts.
+  for (int i = 0; i < 100; ++i) TEST_ASSERT_TRUE(ears.feed(10) == Event::None);
+  // ... and a voice over it is heard as one.
+  bool started = false;
+  for (int i = 0; i < 10; ++i) started = started || ears.feed(120) == Event::Started;
+  TEST_ASSERT_TRUE(started);
+}
+
+void test_the_range_is_picked_at_the_start_from_the_quietest_moment() {
+  hal::WakeRange range;
+  TEST_ASSERT_EQUAL(8, range.begin(85));   // a Mac: 85 -> 10
+  TEST_ASSERT_EQUAL(4, range.begin(60));   // 60 -> 15
+  TEST_ASSERT_EQUAL(1, range.begin(5));    // the Cardputer Zero
+  TEST_ASSERT_EQUAL(1, range.begin(0));    // silence
+  TEST_ASSERT_EQUAL(16, range.begin(255));  // off the scale: as far as one look can tell
+  TEST_ASSERT_EQUAL(16, range.divide());
+  // Told the room, the listener is ready at once: the room is the room, and a voice is a voice.
+  WakeListener ears;
+  ears.assume(85 / 8);
+  TEST_ASSERT_EQUAL(10, ears.roomLevel());
+  for (int i = 0; i < 50; ++i) TEST_ASSERT_TRUE(ears.feed(10) == Event::None);
+  bool started = false;
+  for (int i = 0; i < 10; ++i) started = started || ears.feed(120) == Event::Started;
+  TEST_ASSERT_TRUE(started);
+}
+
 void test_told_to_stop_listening() {
   WakeListener w;
   feed(w, 2, 1000);
@@ -196,6 +293,12 @@ int main(int, char**) {
   RUN_TEST(test_endless_noise_is_dropped_and_waited_out);
   RUN_TEST(test_he_gets_used_to_a_steady_hum);
   RUN_TEST(test_told_to_stop_listening);
+  RUN_TEST(test_hal_mac_by_his_full_name);
+  RUN_TEST(test_a_loud_microphone_is_made_quieter);
+  RUN_TEST(test_the_range_settles_where_a_quiet_room_reads_low);
+  RUN_TEST(test_the_range_comes_back_when_the_room_goes_quiet_and_has_its_limits);
+  RUN_TEST(test_the_listener_keeps_what_it_knows_of_the_room_when_rescaled);
+  RUN_TEST(test_the_range_is_picked_at_the_start_from_the_quietest_moment);
   RUN_TEST(test_wake_is_off_unless_asked_for);
   return UNITY_END();
 }

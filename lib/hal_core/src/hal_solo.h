@@ -37,6 +37,7 @@ class Solo {
   static constexpr uint32_t kSettleMs = 800;    // deaf this long after he was busy, while the room settles
   static constexpr uint32_t kFlurryMs = 1000;   // recordings are sent no closer together than this
   static constexpr uint32_t kTroubleMs = 7000;  // how long a line about trouble stays up
+  static constexpr uint32_t kMissedMs = 4000;   // how long he says that he heard something not said to him
   static constexpr size_t kMaxQuestion = 120;   // as "Hey HAL" allows (hal_wake.h)
 
   void setBrain(bool setUp) { brain_ = setUp; }   // false: no brain in his settings, so nothing can be asked
@@ -77,6 +78,7 @@ class Solo {
   uint32_t deafUntil_ = 0;     // 0: not settling
   std::string asked_, said_, trouble_;
   uint32_t troubleUntil_ = 0;
+  uint32_t missedUntil_ = 0;   // 0: nothing was lately heard that wasn't for him
 };
 
 // What his window says when the brain gives no answer; "" for nothing worth saying.

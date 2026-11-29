@@ -51,6 +51,18 @@ void test_what_is_not_said_to_him_is_dropped() {
   TEST_ASSERT_EQUAL_STRING("", out.ask.c_str());
   TEST_ASSERT_TRUE(hal.state() == State::Listening);
   TEST_ASSERT_EQUAL_STRING("", hal.asked().c_str());  // kept nowhere
+  // For a moment he says that he heard something, though not what: Dave can tell a missed
+  // name from a deaf microphone.
+  TEST_ASSERT_EQUAL_STRING("I HEARD THAT, BUT NOT \"HEY HAL\"", hal.status(5500).c_str());
+  hal.tick(5400 + Solo::kMissedMs);
+  TEST_ASSERT_EQUAL_STRING("LISTENING FOR \"HEY HAL\"", hal.status(5400 + Solo::kMissedMs).c_str());
+  // A noise with no words in it is not worth a line, and his name clears the line at once.
+  hal.onSaid(12000);
+  hal.onHeard("", 12400);
+  TEST_ASSERT_EQUAL_STRING("LISTENING FOR \"HEY HAL\"", hal.status(12500).c_str());
+  say(hal, "Pass me the screwdriver", 14000);
+  say(hal, "Hey HAL.", 16000);
+  TEST_ASSERT_EQUAL_STRING("YES, DAVE?", hal.status(16500).c_str());
 }
 
 void test_called_by_name_he_waits_for_the_question() {
