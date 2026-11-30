@@ -154,8 +154,27 @@ def test_press(port, button: int, say=print, clock=time.monotonic) -> int:
     return 1
 
 
-def run_ssh(target: str, script: str, text: str = ""):
-    return subprocess.run(SSH + [target, script], input=text.encode(), capture_output=True).returncode
+SSH_TRIES = 4    # asks, when ssh couldn't connect at all
+SSH_PAUSE = 3.0  # seconds between them
+SSH_QUICK = 4.0  # a failure slower than this was a wait for an answer, not a name that didn't resolve
+
+
+def run_ssh(target: str, script: str, text: str = "", run=subprocess.run, pause=time.sleep, clock=time.monotonic):
+    """Run `script` on the Cardputer and give its exit code.
+
+    ssh's own 255 means it never connected. When that comes back at once, the Cardputer's .local
+    name didn't resolve this time (it sometimes takes a few asks while his Wi-Fi dozes), so it is
+    asked again. A slow 255 is a Cardputer that isn't there: no point waiting three more times.
+    Both scripts can safely run twice."""
+    code = 255
+    for attempt in range(SSH_TRIES):
+        if attempt:
+            pause(SSH_PAUSE)
+        began = clock()
+        code = run(SSH + [target, script], input=text.encode(), capture_output=True).returncode
+        if code != 255 or clock() - began > SSH_QUICK:
+            break
+    return code
 
 
 def configure(port, target: str, host: str = DOOR_HOST, press_ms: int = 0, read=input, read_password=getpass.getpass,

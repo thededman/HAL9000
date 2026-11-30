@@ -233,6 +233,48 @@ class SetUp(unittest.TestCase):
             self.assertIsNone(ds.parse_answer(bad), bad)
 
 
+class Reaching(unittest.TestCase):
+    """The Cardputer's .local name doesn't always resolve at the first ask."""
+
+    class Ssh:
+        def __init__(self, codes, took=0.1):
+            self.codes, self.took, self.ran, self.paused, self.t = list(codes), took, [], [], 0.0
+
+        def run(self, command, input=b"", capture_output=False):
+            self.ran.append((command, input))
+            self.t += self.took
+            return type("Done", (), {"returncode": self.codes.pop(0)})()
+
+        def ask(self, script=None, text=""):
+            return ds.run_ssh("pi@cardputerzero.local", script or ds.CHECK, text, run=self.run,
+                              pause=self.paused.append, clock=lambda: self.t)
+
+    def test_a_name_that_resolves_at_the_third_ask_is_reached(self):
+        ssh = self.Ssh([255, 255, 0])
+        self.assertEqual(ssh.ask(ds.WRITE, "door_host=hal-door.local\n"), 0)
+        self.assertEqual(len(ssh.ran), 3)
+        self.assertEqual(ssh.paused, [ds.SSH_PAUSE, ds.SSH_PAUSE])
+        for command, sent in ssh.ran:  # every ask is the same one, with the same lines
+            self.assertEqual(command[-2:], ["pi@cardputerzero.local", ds.WRITE])
+            self.assertEqual(sent, b"door_host=hal-door.local\n")
+
+    def test_an_answer_from_the_cardputer_is_never_asked_twice(self):
+        for code in (0, 1, 3):
+            ssh = self.Ssh([code, 0])
+            self.assertEqual(ssh.ask(), code)
+            self.assertEqual((len(ssh.ran), ssh.paused), (1, []))
+
+    def test_it_gives_up_after_a_few_asks(self):
+        ssh = self.Ssh([255] * 10)
+        self.assertEqual(ssh.ask(), 255)
+        self.assertEqual(len(ssh.ran), ds.SSH_TRIES)
+
+    def test_a_cardputer_that_takes_long_to_not_answer_is_not_asked_again(self):
+        ssh = self.Ssh([255, 0], took=8.0)  # the name resolved; nothing answered until the time ran out
+        self.assertEqual(ssh.ask(), 255)
+        self.assertEqual((len(ssh.ran), ssh.paused), (1, []))
+
+
 class StandIn(unittest.TestCase):
     def test_the_proof_matches_the_firmwares(self):
         for button, want in REF_PROOF.items():
