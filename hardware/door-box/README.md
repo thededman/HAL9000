@@ -17,11 +17,12 @@ marked 014D1175 RevC, taken as 53 x 34 mm **from a photograph**. Outside it is 5
 |---|---|---|
 | `door-box-fit-test.stl` | The box's bottom 13 mm. About 20 minutes: try both boards in it before the long print | as it stands |
 | `door-box-base.stl` | The box | open side up |
-| `door-box-spacer.stl` | The frame between the two boards | rim on the bed, legs up |
+| `door-box-spacer.stl` | The frame between the two boards | frame on the bed, legs up |
 | `door-box-lid.stl` | The lid | flat side on the bed |
 
 Each file already lies the way it prints. PLA or PETG, 0.2 mm layers, 3 walls, 15 % infill, no
-supports. The spacer's four legs are thin: a brim does no harm.
+supports. The spacer is slight (its rails and legs are under a millimetre thick): print it
+slowly, a brim does no harm, and ease it off the bed.
 
 **With the fit test in your hand:** the ESP32 should drop in parts down with its USB socket in
 the opening, and a cable should plug in. The remote's board should lie in the box's outline
@@ -35,8 +36,9 @@ before printing the rest.
 2. **The jumper plugs** onto its pins, pointing up.
 3. **The spacer** over it, legs down: its four feet stand in the corners and keep the ESP32
    from lifting.
-4. **The remote's board** on the spacer's rim, buttons up, its wires hanging down through the
-   middle.
+4. **The remote's board** on the spacer, either side up, its wires going down through the
+   middle. It rests on the ledges at the spacer's two short ends only: buttons, an LED or a
+   battery clip near the board's long edges hang free, down to 8 mm below it.
 5. **The lid**: press until both long sides click. To take it off, a fingernail or a coin goes
    in the slot at the end away from the USB port.
 
@@ -56,6 +58,7 @@ place. It says `FIT ok`, or what clashes.
 | If | Change |
 |---|---|
 | your remote's board is another size | `REMOTE_L`, `REMOTE_W` (it must be longer than the ESP32, and at least 5.5 mm wider) |
+| a part of your remote lands on the spacer | `END_LEDGE` (1.5) and `SIDE_RAIL` (0.9): how far the spacer reaches under the board's short ends and long edges. `REMOTE_PARTS_END` and `REMOTE_PARTS_SIDE` say how near its edges your board's parts come, and the fit check uses them |
 | the lid is too hard to press on, or falls off | `BEAD`: how far its two snap ridges stand out (0.6). Try 0.45, or 0.75 |
 | parts that slide into each other are tight | `GAP` (0.2 each side) |
 | your wires are soldered, not plugged | `PLUG_ROOM` (26.4) can come down to about 12, for a box 14 mm lower |

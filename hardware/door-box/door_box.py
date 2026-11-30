@@ -17,7 +17,8 @@ How it goes together, from the bottom up:
   - the ESP32 lies PARTS DOWN, PINS UP, on four corner pads, its USB socket in the opening;
   - the jumper plugs go on its pins, pointing up;
   - the spacer drops in over it: its four feet stand in the corners and keep the ESP32 down;
-  - the remote's board rests on the spacer's rim, buttons up, its wires hanging down to the plugs;
+  - the remote's board rests on the spacer's two end ledges, either side up, its wires going down to the plugs
+    (the spacer touches it only at its two short ends: buttons, an LED or a battery clip near its long edges hang free);
   - the lid snaps on, and its rim holds the remote's board down by its edges.
 
 Every measurement is here at the top, in millimetres. The remote's size was read from a
@@ -39,6 +40,9 @@ PLUG_ROOM = 26.4      # above the ESP32: a push-on jumper plug stands 16.5 off t
 
 REMOTE_L, REMOTE_W, REMOTE_T = 53.0, 34.0, 1.6   # the remote's board (marked 014D1175 RevC). Read from a photo: measure yours
 REMOTE_OVER = 7.5     # room above it: its tallest part (the LED) is about 6.5
+REMOTE_UNDER = 8.0    # the spacer keeps out from under it down to here, in case it lies buttons down (the LED hangs about 6.5)
+REMOTE_PARTS_END = 2.3    # no part of the remote is nearer than this to a short end of its board (its buttons: about 3) ...
+REMOTE_PARTS_SIDE = 1.5   # ... or nearer than this to a long edge (its LED: about 1.5; its buttons and battery clip: about 2.2)
 
 # ---------------------------------------------------------------- the box
 FIT = 0.5             # room round the remote's board, each side
@@ -47,6 +51,9 @@ ROUND = 2.5           # the outside's upright corners
 GAP = 0.2             # between parts that slide into each other, each side
 BEAD = 0.6            # how far the lid's two snap ridges stand out
 BEAD_DROP = 5.5       # ... and how far below the lid they sit
+END_LEDGE = 1.5       # the spacer's ledge at each short end, which the remote's board rests on: this wide
+SIDE_RAIL = 0.9       # the spacer's rail along each long wall: thin, so that parts near the board's long edges clear it
+LEDGE_DIP = 14.0      # the middle of each end ledge is lower over this width: some boards have small parts right at an end
 
 # ---------------------------------------------------------------- what follows from those
 CAV_L, CAV_W = REMOTE_L + 2 * FIT, REMOTE_W + 2 * FIT      # the hollow inside
@@ -63,6 +70,8 @@ RIM_T = 1.2
 assert CAV_L >= ESP_L + 0.5, "the remote's board must be at least as long as the ESP32"
 assert ESP_Y >= 2.6, "the remote's board must be at least 5.5 mm wider than the ESP32"
 assert BEAD_DROP + 1.0 < RIM_D, "the snap ridges must be on the rim"
+assert 0.3 + END_LEDGE < FIT + REMOTE_PARTS_END, "the end ledges must stop short of the remote's parts"
+assert 0.3 + SIDE_RAIL < FIT + REMOTE_PARTS_SIDE, "the side rails must stop short of the remote's parts"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -180,19 +189,29 @@ def build_base():
 
 
 def build_spacer():
+    # A frame at the height where the remote's board rests. The board lies on the two END ledges only. Along
+    # the long walls there is just a thin rail, because a remote's buttons, LED and battery clip sit close to
+    # its long edges and hang below it when it lies buttons down: nothing of the frame may be under them.
     ring_z = SEAT - 3.0
     spacer = inside("spacer", 0.3, 0.3, ring_z, CAV_L - 0.3, CAV_W - 0.3, SEAT)
-    cut(spacer, inside("ring-hole", 2.3, 2.3, ring_z - 1, CAV_L - 2.3, CAV_W - 2.3, SEAT + 1))
+    cut(spacer, inside("ring-hole", 0.3 + END_LEDGE, 0.3 + SIDE_RAIL, ring_z - 1,
+                       CAV_L - 0.3 - END_LEDGE, CAV_W - 0.3 - SIDE_RAIL, SEAT + 1))
+    # The middle of each end ledge dips, so the board rests near its four corners.
+    cut(spacer, inside("dip", -1, CAV_W / 2 - LEDGE_DIP / 2, SEAT - 1.5, CAV_L + 1, CAV_W / 2 + LEDGE_DIP / 2, SEAT + 1))
     toe = ESP_Y + 1.6                      # how far in a foot reaches: 1.6 mm onto the ESP32's edge
     for x0, x1 in ((0.3, 3.8), (ESP_L - 4.1, ESP_L - 0.4)):   # the board's four corners, clear of its pin rows
         for side in (0, 1):
             def y(v):                      # the same leg on the other long wall is its mirror image
                 return CAV_W - v if side else v
             ys = lambda a, b: (min(y(a), y(b)), max(y(a), y(b)))
-            (ty0, ty1), (by0, by1), (fy0, fy1) = ys(0.3, 2.3), ys(0.3, toe), ys(ESP_Y + 0.05, toe)
-            # A leg from the rim down to the block beside the board, leaning in as it goes ...
+            (ty0, ty1), (by0, by1), (fy0, fy1) = ys(0.3, 0.3 + SIDE_RAIL), ys(0.3, toe), ys(ESP_Y + 0.05, toe)
+            # A leg from the rail down to the block beside the board. It goes straight down the wall, no wider
+            # than the rail, until it is below anything that hangs under the remote; only then does it lean in ...
+            knee = SEAT - REMOTE_UNDER
+            post = inside("post", x0, ty0, knee, x1, ty1, ring_z + 0.5)
             leg = hexa("leg", (WALL + x0, WALL + by0, WALL + x1, WALL + by1, FLOOR + FENCE_TOP),
-                       (WALL + x0, WALL + ty0, WALL + x1, WALL + ty1, FLOOR + ring_z + 0.5))
+                       (WALL + x0, WALL + ty0, WALL + x1, WALL + ty1, FLOOR + knee))
+            add(spacer, post)
             # ... and its foot, which reaches down inside the block to just above the board.
             foot = inside("foot", x0, fy0, PCB_TOP + 0.2, x1, fy1, FENCE_TOP + 0.5)
             add(spacer, leg, foot)
@@ -243,9 +262,14 @@ def standins():
         "jumper plugs (near row)": inside("pins", 4.4, ESP_Y + 0.2, PCB_TOP, ESP_L - 4.4, ESP_Y + 2.8, plug_top),
         "jumper plugs (far row)": inside("pins", 4.4, ESP_Y + ESP_W - 2.8, PCB_TOP, ESP_L - 4.4, ESP_Y + ESP_W - 0.2, plug_top),
         "remote": inside("remote", FIT, FIT, SEAT, FIT + REMOTE_L, FIT + REMOTE_W, REMOTE_TOP),
-        "remote parts": inside("remote-parts", FIT + 2.2, FIT + 2.2, REMOTE_TOP, FIT + REMOTE_L - 2.2, FIT + REMOTE_W - 2.2,
-                               REMOTE_TOP + 6.5),
-        "remote joints": inside("remote-joints", FIT + 2.7, FIT + 2.7, SEAT - 2.0, FIT + REMOTE_L - 2.7, FIT + REMOTE_W - 2.7, SEAT),
+        # The remote may lie either side up, so its tallest parts are allowed for both above and below it, at
+        # each of the two places its board can slide to between the walls.
+        **{f"remote parts {where} ({slid})": inside(
+            "remote-parts", FIT + dx + REMOTE_PARTS_END, FIT + dy + REMOTE_PARTS_SIDE, z0,
+            FIT + dx + REMOTE_L - REMOTE_PARTS_END, FIT + dy + REMOTE_W - REMOTE_PARTS_SIDE, z1)
+           for where, z0, z1 in (("above", REMOTE_TOP, REMOTE_TOP + 6.5), ("below", SEAT - 6.5, SEAT))
+           for slid, dx, dy in (("slid to the USB end and the near wall", -FIT, -FIT),
+                                ("slid to the far end and the far wall", FIT, FIT))},
     }
 
 
@@ -269,8 +293,8 @@ def check_fit(parts, things):
     names, clashes = list(solids), []
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            if a in things and b in things and not ({a, b} & {"remote joints"}):
-                continue   # (the stand-ins for one board touch each other by design)
+            if a in things and b in things and not ("below" in a + b and "plugs" in a + b):
+                continue   # (stand-ins touch each other by design; but the remote's underside must clear the plugs)
             both = shared(solids[a], solids[b])
             if both > 0.05:
                 clashes.append(f"{a} and {b} overlap by {both:.1f} mm3")

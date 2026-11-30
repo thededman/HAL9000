@@ -10,7 +10,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **A box to print for the door board** (`hardware/door-box`): the ESP32 and the remote's
   board stacked, the USB port reachable, a lid that snaps on, three parts and no supports.
   Its measurements are at the top of one script, which makes the printable files and checks
-  that everything fits.
+  that everything fits. The remote's board rests on the spacer by its two short ends only, so
+  it can lie either side up: buttons, an LED or a battery clip near its long edges hang free.
 
 ## [0.10.0] - 2026-11-29
 
