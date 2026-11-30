@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **HAL Mac is ready about two seconds after he opens.** A Mac's microphone starts with a
+  moment of nothing and then a few very quiet moments, and he took those for the room. For
+  the next half minute a quiet room sounded loud to him and a question could be missed. He
+  now lets the microphone's first moments go by before he measures the room.
+
+## [0.10.0] - 2026-11-29
+
 ### Added
 - **HAL opens the garage (optional).** Say "Hey HAL, open the pod bay doors" (or type it, or
   hold his talk key) and HAL Zero presses a button of your garage door remote. A plain ESP32
@@ -21,12 +29,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (`tools/door_setup.py --wiring direct`); between presses the board lets its pins go
   altogether, so nothing is held while it starts up.
 - `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
-
-### Fixed
-- **HAL Mac is ready about two seconds after he opens.** A Mac's microphone starts with a
-  moment of nothing and then a few very quiet moments, and he took those for the room. For
-  the next half minute a quiet room sounded loud to him and a question could be missed. He
-  now lets the microphone's first moments go by before he measures the room.
 
 ## [0.9.0] - 2026-11-29
 
