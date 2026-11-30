@@ -1,5 +1,7 @@
 #include "hal_config.h"
 
+#include "hal_door.h"
+
 #include <cctype>
 
 #include "hal_clock.h"
@@ -59,6 +61,8 @@ const IntKey kIntKeys[] = {
     {"camera_motion_threshold", &Config::cameraMotionThreshold, 1, 255},
     {"link_port", &Config::linkPort, 1024, 65535},
     {"brain_port", &Config::brainPort, 1024, 65535},
+    {"door_port", &Config::doorPort, 1024, 65535},
+    {"door_press_ms", &Config::doorPressMs, 200, 2000},
     {"chat_min_minutes", &Config::chatMinMinutes, 1, 1440},
     {"chat_max_minutes", &Config::chatMaxMinutes, 1, 1440},
 };
@@ -111,11 +115,23 @@ Config parseConfig(const std::string& input, std::vector<std::string>* warnings)
       if (!parseBool(value, &field)) warn(key + ": '" + value + "' should be on or off, using default");
       continue;
     }
-    if (key == "peer_host" || key == "brain_host") {  // a host name or IP address
+    if (key == "peer_host" || key == "brain_host" || key == "door_host") {  // a host name or IP address
       bool ok = !value.empty() && value.size() <= 64;
       for (char ch : value) ok = ok && (std::isalnum(static_cast<unsigned char>(ch)) || ch == '.' || ch == '-');
-      if (ok) (key == "peer_host" ? c.peerHost : c.brainHost) = value;
+      if (ok) (key == "peer_host" ? c.peerHost : key == "brain_host" ? c.brainHost : c.doorHost) = value;
       else warn(key + ": '" + value + "' isn't a host name or IP address, using default");
+      continue;
+    }
+    if (key == "door_key") {  // 64 lower-case hex characters; a warning never repeats it
+      if (validDoorKey(value)) c.doorKey = value;
+      else warn("door_key: should be 64 hex characters (tools/door_setup.py writes it), ignoring it");
+      continue;
+    }
+    if (key == "door1" || key == "door2") {  // what that button's door is called: a few plain words
+      bool ok = !value.empty() && value.size() <= 40;
+      for (char ch : value) ok = ok && ch >= 32 && ch <= 126;
+      if (ok) c.doorName[key == "door1" ? 0 : 1] = value;
+      else warn(key + ": a door's name is 1 to 40 plain characters, ignoring it");
       continue;
     }
     if (key == "friends") {  // host names or IP addresses, with commas between
@@ -189,6 +205,10 @@ Config parseConfig(const std::string& input, std::vector<std::string>* warnings)
     c.chatMaxMinutes = c.chatMinMinutes;
   }
   return c;
+}
+
+bool doorReady(const Config& c) {
+  return !c.doorHost.empty() && validDoorKey(c.doorKey) && (!c.doorName[0].empty() || !c.doorName[1].empty());
 }
 
 }  // namespace hal

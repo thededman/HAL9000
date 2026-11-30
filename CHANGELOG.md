@@ -6,6 +6,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **HAL opens the garage (optional).** Say "Hey HAL, open the pod bay doors" (or type it, or
+  hold his talk key) and HAL Zero presses a button of your garage door remote. A plain ESP32
+  board wired to a spare, already-programmed remote does the pressing, one button for each of
+  up to two doors, and you give each door the name you will say. Flash it with
+  `pio run -e door -t upload`, check the wiring with `tools/door_setup.py --test 1`, and set
+  it up with `tools/door_setup.py`. The board presses only for HAL Zero, proven with a key the
+  two share, and only on an exact command: nothing the AI writes or looks up can move a door.
+  A remote only toggles, so he says he pressed the button, never that a door is open; if the
+  board doesn't answer, or he hears a door you haven't named, his screen says so. Step 11 of
+  the setup guide has the parts, the wiring and the cautions to read first. A remote that
+  runs from the board can also be wired straight to its two pins, with no optocouplers
+  (`tools/door_setup.py --wiring direct`); between presses the board lets its pins go
+  altogether, so nothing is held while it starts up.
+- `tools/fake_door.py`, a stand-in door board, for trying the command in the simulator.
+
 ### Fixed
 - **HAL Mac is ready about two seconds after he opens.** A Mac's microphone starts with a
   moment of nothing and then a few very quiet moments, and he took those for the room. For

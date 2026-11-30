@@ -15,6 +15,7 @@ noted in each step, but nobody has run it on a Linux PC yet, so please report wh
 |---|---|
 | The desk HAL | An M5Stack CoreS3, a microSD card of 32 GB or less, a card reader, a USB-C data cable |
 | HAL Zero (optional) | An M5Stack Cardputer Zero on the same Wi-Fi network as your computer |
+| HAL opens the garage (optional, step 11) | An ESP32 development board, a spare remote for your garage door opener, two optocouplers and two resistors |
 
 **Software on your computer**
 
@@ -574,6 +575,170 @@ tools/.venv/bin/python tools/fake_old_hal.py --as card --port 9014 &
 `--ask-who nano "Where are we?"` start the other kinds of talk. A friend's own screen can be
 previewed too: `.pio/build/sim/program --shots /tmp/shots --layout nano` (or `card`, or `paper`).
 
+## 11. HAL opens the garage (optional)
+
+Say "Hey HAL, open the pod bay doors" and a garage door moves. A plain ESP32 board sits wired
+to a spare garage door remote that is already programmed to your opener, and presses its
+buttons for HAL Zero, one button for each of up to two doors. Nothing is connected to the
+opener itself. It needs HAL Zero and the AI brain (steps 6 and 9): the brain is how he hears
+you and how he answers, but it never decides a press.
+
+**Read this first.**
+
+- **A remote only toggles.** The board cannot tell whether a door is open or shut, and "open"
+  and "close" press the same button. HAL says he pressed it, never that the door is open.
+- **The door moves with nobody watching it.** Leave the opener's own safety sensors and
+  auto-reverse working, and test them, exactly as for any remote.
+- **Whoever HAL Zero hears can say the words.** With "Hey HAL" switched on that is anyone in
+  earshot of his microphone, and a film or video playing in the room. Give each door a name
+  that isn't said by accident, or leave "Hey HAL" off: a command then needs his talk key or
+  his keyboard.
+- **Use a spare remote**, not your only one. It stays an ordinary working remote as well.
+
+How it is kept to yourself: the board presses only for a proof made with a key that it and
+HAL Zero share and nobody else holds. The key is made during set-up, is never shown, and is
+not kept on your computer. Each proof is good for one press, a few seconds, and one button;
+five wrong ones lock the board for a minute. HAL Zero looks for the command in the exact
+words he heard or you typed, before the AI brain is asked anything, so nothing a model
+writes, and nothing looked up on the internet, can move a door.
+
+**11.1 What you need**
+
+- an ESP32 development board (the common ESP32-WROOM-32 "DevKit", 30 or 38 pins), a USB data
+  cable, and a USB power supply for where it will live
+- a spare remote for your opener with one or two buttons, programmed to the door or doors in
+  the usual way
+- for each button: a PC817 optocoupler (an EL817 or LTV-817 is the same part) and a 330 Ω resistor
+- if the remote runs from a single 3 V coin cell (CR2032 or CR2016) and you want the board to
+  power it: a 10 µF capacitor
+- thin wire, a soldering iron, and a case to keep it in
+
+**11.2 Wire it.** Each optocoupler is a switch the board closes across one button's two
+contacts, just as the button does: no pin of the board ever drives the remote's circuit. On a
+PC817, pin 1 is the corner with the dot.
+
+![The door board's wiring: GPIO26 and GPIO27 each through 330 ohms to pin 1 of a PC817, pin 2 to GND, pins 4 and 3 across a button of the remote; 3V3 and GND to the battery contacts of a 3 V remote, with 10 microfarads across them](images/door-wiring.svg)
+
+Find the board's pins by their labels (26 may be printed as D26, IO26 or G26): where they sit
+differs from one board to the next. The GND wires can all go to the same GND pin. The same
+wiring as text:
+
+```
+ESP32 GPIO26 ──[ 330 Ω ]── pin 1  PC817  pin 4 ── button 1, the contact at the higher voltage
+ESP32 GND ──────────────── pin 2   (1)   pin 3 ── button 1, its other contact
+
+ESP32 GPIO27 ──[ 330 Ω ]── pin 1  PC817  pin 4 ── button 2, the contact at the higher voltage
+ESP32 GND ──────────────── pin 2   (2)   pin 3 ── button 2, its other contact
+```
+
+To find the contact at the higher voltage, put a multimeter across a button's two contacts
+with the remote powered: the one that reads positive goes to pin 4. A switch with four legs
+has two pairs joined inside; use two legs that only connect while it is pressed.
+
+**Power.** The board runs from USB. A remote with a single 3 V coin cell can run from the
+board too: take the cell out, then
+
+```
+ESP32 3V3 ── the remote's battery + contact
+ESP32 GND ── the remote's battery − contact        10 µF across the two contacts (+ to +)
+```
+
+A remote with anything else (two cells, or the small 12 V A23 battery) keeps its own battery:
+never connect that to the board, and on such a remote find each button's higher contact with
+the meter before wiring it. The optocouplers work the same either way.
+
+**Without optocouplers.** A button can be wired straight to its pin, but only on a remote that
+runs from the board's 3.3 V as above (the two then share a ground), and only if its buttons
+read "pressed" at 0 V. To find out, with the remote powered from the board, hold the meter's
+black probe on GND and touch red to each side of a button: one side reads about 3.3 V until
+you press the button, and 0 V while you do. That side goes to the pin, through a 330 Ω to
+1 kΩ resistor if you have one. The button's other side is ground already and needs no wire.
+
+```
+ESP32 GPIO26 ──[ 330 Ω ]── button 1, the side that reads 3.3 V
+ESP32 GPIO27 ──[ 330 Ω ]── button 2, the side that reads 3.3 V
+```
+
+Flash the board (11.3) and tell it so **before** those two wires go on:
+
+```bash
+tools/door_setup.py --wiring direct
+```
+
+It then presses by pulling a pin to 0 V for a moment (`--wiring opto` puts it back). Between
+presses the board lets its pins go altogether, whichever wiring it has, so that nothing is
+held while it starts up. A door board flashed before this was added held them at 0 V, which
+on this wiring is a button held down: the door moved every time the board was powered. If the
+tool says the firmware is too old, take the two wires off and flash it again.
+
+**11.3 Flash the board.** Plug it in on its own (with other devices plugged in, add
+`--upload-port` and its port). Some boards need BOOT held down while the upload starts.
+
+```bash
+~/.platformio/penv/bin/pio run -e door -t upload
+```
+
+Another kind of ESP32 board needs its own `board =` under `[env:door]` in `platformio.ini`;
+the two pins are at the top of `src/door/door_main.cpp`.
+
+**11.4 Test it on the bench**, before it goes anywhere near the garage:
+
+```bash
+tools/door_setup.py --test 1
+```
+
+The board's own light comes on for a moment and the remote should light exactly as when you
+press its first button; `--test 2` tries the second. This works over the USB cable only, with
+no key: whoever holds the cable holds the remote. If the remote does nothing, swap that
+button's two wires, and check which way round the optocoupler sits.
+
+Then unplug the board and plug it in again, twice, watching the remote: its light must stay
+off. A board that presses a button as it powers up would move the door after every power cut,
+and must not go near the garage until that is found (wired straight to the pins: has it been
+told, with `--wiring direct`, and flashed since that was added?).
+
+**11.5 Set it up.** With the board on USB and the Cardputer switched on:
+
+```bash
+tools/door_setup.py
+```
+
+It asks for your Wi-Fi network (the password is not shown, and the board only joins 2.4 GHz
+networks) and what you call each door: "the pod bay doors", "the workshop", whatever you will
+say. It then makes the key, gives it to the board over USB and to HAL Zero over SSH, and
+writes the doors' names into HAL Zero's `config.txt` (they are your business: nothing of
+them is in this project). Restart HAL Zero, then move the board to its USB supply within
+radio range of the garage. Running the tool again makes a new key for both, which is also how
+you rename a door.
+
+If the door ignores so short a press, add `--press-ms 1000` (200 to 2000; the usual is 600).
+
+**11.6 Use it.** Say it after "Hey HAL", hold his talk key and say it, or type it in his ask
+box: a word for what to do (open, close, shut, press, toggle, raise or lower) and the door's
+name. "Please", "HAL", "the" and a plural make no difference; anything longer is ordinary
+talk. His screen says `THE POD BAY DOORS: BUTTON PRESSED` and he says a line about it.
+
+| His screen says | What it means |
+|---|---|
+| `THE DOOR BOARD ISN'T ANSWERING` | The board has no power, hasn't joined the Wi-Fi, or is out of range. Its log on USB says which |
+| `THE DOOR BOARD DOESN'T KNOW MY KEY`, `HAS NO KEY YET` | The two don't share a key: run `tools/door_setup.py` again |
+| `THE DOOR WAS PRESSED A MOMENT AGO` | The board waits three seconds between presses |
+| `THE DOOR BOARD IS LOCKED FOR A MINUTE` | Five wrong proofs in a row reached it. If that wasn't you, something on your network is trying |
+| `NO DOOR BY THAT NAME, DAVE` | He heard a door you haven't named, or misheard one you have. The ask box shows what he heard: choose a name he hears every time |
+
+What he says aloud is written by the AI, so trust the screen over the sentence.
+
+**Without the hardware**, a stand-in board lets you try the command in the simulator. It makes
+a key of its own and writes the door settings into the simulator's settings file (which also
+needs the brain's key, as in step 9):
+
+```bash
+tools/.venv/bin/python tools/fake_door.py --config build/new/hal/config.txt &
+.pio/build/sim/program --root build/new/hal --brain 127.0.0.1 --ask "open the pod bay doors"
+```
+
+The stand-in prints `PRESSED 1`. Its `--mode` tries what goes wrong: `wrongkey`, `unset`,
+`silent`, `garbled`, `mute`.
 ## 12. HAL Mac: a HAL on the computer itself (optional)
 
 The computer that runs the brain can have a HAL of its own. HAL Mac lives in a window: say

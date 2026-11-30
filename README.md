@@ -257,6 +257,12 @@ go to that company, and recordings of your voice still never do.
 
 Set-up is step 9 of [docs/SETUP.md](docs/SETUP.md#9-the-ai-brain-optional).
 
+**And he can open the garage** (optional): "Hey HAL, open the pod bay doors" presses a button
+on a spare garage door remote, through a plain ESP32 board wired to it. You name the doors;
+the board presses only for HAL Zero, on an exact command, and nothing the AI writes can move
+a door. The parts, the wiring and the cautions are
+[step 11 of the guide](docs/SETUP.md#11-hal-opens-the-garage-optional).
+
 </details>
 
 <details>
@@ -276,6 +282,7 @@ Set-up is step 9 of [docs/SETUP.md](docs/SETUP.md#9-the-ai-brain-optional).
 | `tools/cardputer.sh` | Builds HAL Zero (Docker) and runs it on the Cardputer over SSH |
 | `tools/fake_old_hal.py` | A stand-in desk HAL (or friend) for testing HAL Zero without the devices |
 | `src/friend/`, `tools/friend_wifi.py` | Optional friends on other M5Stack devices (HAL Nano, HAL Card, HAL Paper), and the tool that gives one your Wi-Fi |
+| `src/door/`, `tools/door_setup.py`, `tools/fake_door.py` | The optional door board (an ESP32 that presses a garage remote's buttons for HAL Zero), its set-up tool, and a stand-in for trying it without hardware |
 | `brain/`, `tools/brain.sh` | The AI brain: a small server on your computer that answers as either HAL |
 | `src/mac/`, `tools/hal_mac.sh` | HAL Mac: a HAL in a window on the computer itself, and the tool that installs his app |
 | `sd-template/hal/config.txt` | Settings file template for the SD card |

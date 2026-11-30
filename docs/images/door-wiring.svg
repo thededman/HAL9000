@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="512" viewBox="0 0 680 512" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Wiring of the ESP32 door board to a garage remote</title>
+<desc>GPIO26 and GPIO27 each go through a 330 ohm resistor to pin 1 of a PC817 optocoupler, with pin 2 to GND. Pins 4 and 3 of each optocoupler go across one button of the remote. For a remote with a single 3 volt cell, 3V3 and GND go to its battery contacts with a 10 microfarad capacitor across them.</desc>
+<style>
+.th { font-size: 14px; font-weight: 600; dominant-baseline: central; }
+.ts { font-size: 12px; dominant-baseline: central; }
+.board rect { fill: #E6F1FB; stroke: #185FA5; }
+.board .th { fill: #0C447C; }
+.board .ts { fill: #185FA5; }
+.part rect { fill: #F1EFE8; stroke: #5F5E5A; }
+.part text { fill: #444441; }
+.remote rect { fill: #FAECE7; stroke: #993C1D; }
+.remote .th { fill: #712B13; }
+.remote .ts { fill: #993C1D; }
+.plain { fill: #444441; }
+.b { stroke: #378ADD; stroke-width: 2; }
+.r { stroke: #D85A30; stroke-width: 2; }
+.p { stroke: #888780; stroke-width: 2; }
+</style>
+<rect x="0" y="0" width="680" height="512" fill="#FFFFFF"/>
+<g class="board">
+<rect x="40" y="22" width="150" height="430" rx="8"/>
+<text class="th" x="115" y="40" text-anchor="middle">ESP32 dev board</text>
+<text class="ts" x="115" y="58" text-anchor="middle">Powered by USB</text>
+<text class="ts" x="180" y="104" text-anchor="end">GPIO26</text>
+<text class="ts" x="180" y="136" text-anchor="end">GND</text>
+<text class="ts" x="180" y="264" text-anchor="end">GPIO27</text>
+<text class="ts" x="180" y="296" text-anchor="end">GND</text>
+<text class="ts" x="180" y="384" text-anchor="end">3V3</text>
+<text class="ts" x="180" y="416" text-anchor="end">GND</text>
+</g>
+<rect x="508" y="22" width="132" height="430" rx="8" fill="none" stroke="#888780" stroke-dasharray="4 4"/>
+<text class="th plain" x="574" y="40" text-anchor="middle">Garage remote</text>
+<line class="b" x1="190" y1="104" x2="225" y2="104"/>
+<line class="b" x1="287" y1="104" x2="330" y2="104"/>
+<line class="b" x1="190" y1="136" x2="330" y2="136"/>
+<line class="b" x1="190" y1="264" x2="225" y2="264"/>
+<line class="b" x1="287" y1="264" x2="330" y2="264"/>
+<line class="b" x1="190" y1="296" x2="330" y2="296"/>
+<line class="r" x1="450" y1="104" x2="520" y2="104"/>
+<line class="r" x1="450" y1="136" x2="520" y2="136"/>
+<line class="r" x1="450" y1="264" x2="520" y2="264"/>
+<line class="r" x1="450" y1="296" x2="520" y2="296"/>
+<line class="p" x1="190" y1="384" x2="520" y2="384" stroke-dasharray="6 4"/>
+<line class="p" x1="190" y1="416" x2="520" y2="416" stroke-dasharray="6 4"/>
+<line class="p" x1="435" y1="384" x2="435" y2="390"/>
+<line class="p" x1="435" y1="410" x2="435" y2="416"/>
+<circle cx="435" cy="384" r="3" fill="#888780"/>
+<circle cx="435" cy="416" r="3" fill="#888780"/>
+<g class="part">
+<rect x="225" y="92" width="62" height="24" rx="4"/>
+<text class="ts" x="256" y="104" text-anchor="middle">330 Ω</text>
+<rect x="225" y="252" width="62" height="24" rx="4"/>
+<text class="ts" x="256" y="264" text-anchor="middle">330 Ω</text>
+<rect x="330" y="56" width="120" height="100" rx="4"/>
+<circle cx="342" cy="86" r="3" fill="#5F5E5A"/>
+<text class="th" x="390" y="76" text-anchor="middle">PC817</text>
+<text class="ts" x="340" y="104">Pin 1</text>
+<text class="ts" x="340" y="136">Pin 2</text>
+<text class="ts" x="440" y="104" text-anchor="end">Pin 4</text>
+<text class="ts" x="440" y="136" text-anchor="end">Pin 3</text>
+<rect x="330" y="216" width="120" height="100" rx="4"/>
+<circle cx="342" cy="246" r="3" fill="#5F5E5A"/>
+<text class="th" x="390" y="236" text-anchor="middle">PC817</text>
+<text class="ts" x="340" y="264">Pin 1</text>
+<text class="ts" x="340" y="296">Pin 2</text>
+<text class="ts" x="440" y="264" text-anchor="end">Pin 4</text>
+<text class="ts" x="440" y="296" text-anchor="end">Pin 3</text>
+<rect x="400" y="390" width="70" height="20" rx="4"/>
+<text class="ts" x="435" y="400" text-anchor="middle">10 µF</text>
+</g>
+<g class="remote">
+<rect x="520" y="56" width="108" height="100" rx="4"/>
+<text class="th" x="574" y="76" text-anchor="middle">Button 1</text>
+<text class="ts" x="530" y="104">Higher pad</text>
+<text class="ts" x="530" y="136">Other pad</text>
+<rect x="520" y="216" width="108" height="100" rx="4"/>
+<text class="th" x="574" y="236" text-anchor="middle">Button 2</text>
+<text class="ts" x="530" y="264">Higher pad</text>
+<text class="ts" x="530" y="296">Other pad</text>
+<rect x="520" y="344" width="108" height="92" rx="4"/>
+<text class="th" x="574" y="362" text-anchor="middle">Battery</text>
+<text class="ts" x="530" y="384">+ contact</text>
+<text class="ts" x="530" y="416">− contact</text>
+</g>
+<line class="b" x1="40" y1="484" x2="64" y2="484"/>
+<text class="ts plain" x="72" y="484">Board side</text>
+<line class="r" x1="178" y1="484" x2="202" y2="484"/>
+<text class="ts plain" x="210" y="484">Remote side (isolated)</text>
+<line class="p" x1="392" y1="484" x2="416" y2="484" stroke-dasharray="6 4"/>
+<text class="ts plain" x="424" y="484">Power for a 3 V remote only</text>
+</svg>

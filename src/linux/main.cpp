@@ -32,6 +32,7 @@
 
 #include "brain_client.h"
 #include "camera_feed.h"
+#include "door_client.h"
 #include "fb_io.h"
 #include "friend_screens.h"
 #include "consoles.h"
@@ -41,6 +42,7 @@
 #include "hal_chattimer.h"
 #include "hal_conductor.h"
 #include "hal_dialogue.h"
+#include "hal_door.h"
 #include "hal_facts.h"
 #include "hal_group.h"
 #include "hal_layout.h"
@@ -271,6 +273,9 @@ struct App {
   std::string autoAsk, autoAskDesk, autoArgue;    // --ask, --ask-desk (or --ask-who), --argue: put this once booted
   int autoAskWho = hal::kDesk;                    // ... and which HAL --ask-who's question is for
   bool autoChat = false, autoRoll = false;        // --chat, --roll: have them chat, or answer a roll call, once booted
+  // The door board (hal_door.h): "open the pod bay doors" presses a button of the garage remote.
+  DoorClient door;
+  std::string doorAsked;                          // what Dave said, while the board is being called
   hal::LiveFeed feed;                             // the brain's lines become FETCH and append, in order
   enum class Talk { None, Zero, Other, Argue, Chat, Roll, Hear } talk = Talk::None;  // what the brain is doing for us
   int talkWho = hal::kDesk;                       // Talk::Other: the HAL the question is for
@@ -483,6 +488,49 @@ struct App {
     brainClient.ask("zero", hal::askBody(hal::factsFromReadings(readings), question));
     thinking = true;
     halLog("ask: %s", question.c_str());
+  }
+
+  // ---- the door board ----
+
+  // "Open the pod bay doors": when what Dave said or typed to HAL Zero is exactly a command for
+  // a door that is set up, the board is called now and the brain is asked nothing until the
+  // button has been pressed or hasn't. This is the only way to a door. No line the brain
+  // writes comes through here, nor anything another HAL says, nor anything looked up.
+  bool tryDoor(const std::string& said, uint32_t now) {
+    if (!hal::doorReady(cfg)) return false;
+    const hal::DoorNames names = {{cfg.doorName[0], cfg.doorName[1]}};
+    const int button = hal::doorCommand(said, names);
+    if (!button && hal::doorUnknown(said, names)) {  // a door he doesn't have, or a name misheard: he says so
+      halLog("door: asked for a door by a name he doesn't have");
+      gloatText = hal::kDoorUnknownBanner;
+      gloatUntil = now + 6000;
+      if (canAsk()) submitQuestion(hal::doorUnknownNote(said));
+      return true;
+    }
+    if (!button) return false;
+    gloatUntil = now + 5000;
+    if (!door.press(cfg.doorHost, cfg.doorPort, cfg.doorKey, button)) {
+      halLog("door: asked again while the board is still being called");
+      gloatText = "ONE DOOR AT A TIME, DAVE";
+      return true;
+    }
+    doorAsked = said;
+    halLog("door: Dave asked for %s (button %d)", cfg.doorName[button - 1].c_str(), button);
+    gloatText = "ONE MOMENT, DAVE";
+    return true;
+  }
+
+  // The board has pressed, or refused, or never answered. The banner says which, and he says a
+  // line about it if the brain is there to write one: it is told what has already happened and
+  // asked to say so (the banner is the word to trust: a model's line is only a model's line).
+  void doorDone(int button, const std::string& why, uint32_t now) {
+    const std::string& name = cfg.doorName[button - 1];
+    if (why.empty()) halLog("door: button %d pressed", button);
+    else halLog("door: button %d not pressed (%s)", button, why.c_str());
+    gloatText = hal::doorBanner(name, why);
+    gloatUntil = now + 6000;
+    if (canAsk() && overlay == Overlay::None) submitQuestion(hal::doorNote(doorAsked, name, why));
+    doorAsked.clear();
   }
 
   // ---- the other HALs ----
@@ -802,6 +850,7 @@ struct App {
       return;
     }
     overlay = Overlay::None;
+    if (!askTopic && askWho == hal::kZero && tryDoor(askBox.text(), now)) return;  // a door: not a question
     if (!canAsk()) halLog("ask box: he can't take a question right now");
     else if (askTopic) submitTopic(askBox.text(), now);
     else if (askWho == hal::kZero) submitQuestion(askBox.text());
@@ -1419,7 +1468,7 @@ struct App {
       autoDialogue.clear();
     }
     if (!autoAsk.empty() && canAsk()) {
-      submitQuestion(autoAsk);
+      if (!tryDoor(autoAsk, now)) submitQuestion(autoAsk);
       autoAsk.clear();
     } else if (!autoAskDesk.empty() && canAsk() && othersHeardFrom(now)) {
       submitOtherQuestion(autoAskWho, autoAskDesk, now);
@@ -1467,6 +1516,9 @@ struct App {
     }
     // Their readings are in (and, for a chat nobody asked for, how they are too), or a second has passed.
     if (senseAt && (sensed(now) || now - senseAt >= 1000)) sendAfterSense(now);
+    int doorButton = 0;
+    std::string doorWhy;
+    if (door.poll(&doorButton, &doorWhy)) doorDone(doorButton, doorWhy, now);
     std::vector<BrainEvent> events;
     brainClient.poll(&events);
     for (BrainEvent& e : events) handleBrain(e, now);
@@ -2367,6 +2419,12 @@ int main(int argc, char** argv) {
     }
   }
   if (app.cfg.link) app.startLinks();
+  if (hal::doorReady(app.cfg)) {
+    halLog("door: set up at %s:%d (%s%s%s)", app.cfg.doorHost.c_str(), app.cfg.doorPort, app.cfg.doorName[0].c_str(),
+           !app.cfg.doorName[0].empty() && !app.cfg.doorName[1].empty() ? ", " : "", app.cfg.doorName[1].c_str());
+  } else if (!app.cfg.doorHost.empty() || !app.cfg.doorKey.empty() || !app.cfg.doorName[0].empty() || !app.cfg.doorName[1].empty()) {
+    halLog("door: not used: it needs door_host, door_key and a name (door1 or door2): tools/door_setup.py");
+  }
   app.autoDialogue = dialogueArg;
   app.autoShow = showArg;
   app.autoAsk = askArg;
