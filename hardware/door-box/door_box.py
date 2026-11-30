@@ -21,8 +21,8 @@ How it goes together, from the bottom up:
     (the spacer touches it only at its two short ends: buttons, an LED or a battery clip near its long edges hang free);
   - the lid snaps on, and its rim holds the remote's board down by its edges.
 
-Every measurement is here at the top, in millimetres. The remote's size was read from a
-photograph: MEASURE YOURS, change REMOTE_L and REMOTE_W, and run this again.
+Every measurement is here at the top, in millimetres. The remote's size is one board's,
+measured with calipers: MEASURE YOURS, change REMOTE_L and REMOTE_W, and run this again.
 """
 import math
 import os
@@ -38,7 +38,7 @@ USB_BODY = 2.7        # how far the micro-USB socket stands off the board
 USB_W, USB_H = 13.0, 8.5   # the opening for the plug's moulded grip (about 11 x 7)
 PLUG_ROOM = 26.4      # above the ESP32: a push-on jumper plug stands 16.5 off the board, and its wire has to bend
 
-REMOTE_L, REMOTE_W, REMOTE_T = 53.0, 34.0, 1.6   # the remote's board (marked 014D1175 RevC). Read from a photo: measure yours
+REMOTE_L, REMOTE_W, REMOTE_T = 56.83, 36.94, 1.6   # the remote's board (marked 014D1175 RevC), measured with calipers: measure yours
 REMOTE_OVER = 7.5     # room above it: its tallest part (the LED) is about 6.5
 REMOTE_UNDER = 8.0    # the spacer keeps out from under it down to here, in case it lies buttons down (the LED hangs about 6.5)
 REMOTE_PARTS_END = 2.3    # no part of the remote is nearer than this to a short end of its board (its buttons: about 3) ...
