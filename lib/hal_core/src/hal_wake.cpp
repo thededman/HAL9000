@@ -1,5 +1,6 @@
 #include "hal_wake.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <vector>
@@ -87,10 +88,31 @@ uint8_t wakeLevel(const int16_t* samples, size_t n, int divide) {
   return static_cast<uint8_t>(level > 255 ? 255 : level);
 }
 
-int WakeRange::begin(int quietest) {
+void RoomMeasure::begin() { skipped_ = taken_ = 0; }
+
+bool RoomMeasure::feed(uint8_t level) {
+  if (done()) return true;
+  if (level == 0) return false;  // nothing at all: the microphone hasn't begun
+  if (skipped_ < kSkip) {
+    ++skipped_;
+    return false;
+  }
+  heard_[taken_++] = level;
+  return done();
+}
+
+int RoomMeasure::room() const {
+  if (!done()) return 0;
+  uint8_t sorted[kTake];
+  std::copy(heard_, heard_ + kTake, sorted);
+  std::nth_element(sorted, sorted + (kRank - 1), sorted + kTake);
+  return sorted[kRank - 1];
+}
+
+int WakeRange::begin(int room) {
   divide_ = 1;
   loud_ = quiet_ = 0;
-  while (quietest / divide_ >= kTooLoud && divide_ < kMaxDivide) divide_ *= 2;
+  while (room / divide_ >= kTooLoud && divide_ < kMaxDivide) divide_ *= 2;
   return divide_;
 }
 
