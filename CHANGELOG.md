@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-29
+
 ### Added
 - **HAL opens the garage (optional).** Say "Hey HAL, open the pod bay doors" (or type it, or
   hold his talk key) and HAL Zero presses a button of your garage door remote. A plain ESP32
