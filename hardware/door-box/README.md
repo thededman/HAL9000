@@ -9,9 +9,9 @@ a lid that snaps on. Three printed parts, no screws, no supports.
 It was drawn for an ESP32 DevKit V1 with 30 pins (51.5 x 28.3 mm, micro-USB) and a remote board
 marked 014D1175 RevC, measured with calipers at 56.83 x 36.94 mm. Outside it is 62 x 42 x 47 mm.
 
-**At this size only the fit test has been printed** (the remote's board fits it). Print the fit
-test first yourself: boards differ, and a first box, drawn from a photograph of the remote's
-board, came out 4 mm too short for it.
+**It has been printed and put together once, for this board.** Print the fit test first all
+the same: boards differ, and a first box, drawn from a photograph of the remote's board, came
+out 4 mm too short for it.
 
 ## Print
 
